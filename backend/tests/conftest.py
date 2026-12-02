@@ -2,7 +2,6 @@
 import os
 import sys
 import tempfile
-from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -18,11 +17,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
-
-# Count dates relative to today, so the suite keeps working as time passes.
-EARLIER = (date.today() - timedelta(days=30)).isoformat()
-DEFAULT_SNAPSHOT = (date.today() - timedelta(days=7)).isoformat()
-LATER = date.today().isoformat()
 
 HEADER = (
     "product_id,product_name,category,unit_price,opening_stock,stock_received,units_sold,"
@@ -42,7 +36,7 @@ def csv_bytes(*rows: str) -> bytes:
     return (HEADER + "\n".join(rows) + "\n").encode()
 
 
-def upload(client, content: bytes, name: str = "test.csv", snapshot: str = DEFAULT_SNAPSHOT):
+def upload(client, content: bytes, name: str = "test.csv", snapshot: str = "2026-11-30"):
     return client.post(
         "/api/upload",
         files={"file": (name, content, "text/csv")},

@@ -22,29 +22,11 @@ DISCREPANCY_COLUMNS = [
 ]
 
 
-FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
-
-
-def _safe_cell(value):
-    """Stop spreadsheet apps from running text such as =HYPERLINK(...) as a formula.
-
-    Text that starts with a formula character gets a leading apostrophe, the
-    standard CSV-injection defence. Real numbers (including negatives) are kept.
-    """
-    if not isinstance(value, str) or not value.startswith(FORMULA_TRIGGERS):
-        return value
-    try:
-        float(value)
-        return value
-    except ValueError:
-        return "'" + value
-
-
 def _csv_response(rows: list[list], header: list[str], filename: str) -> StreamingResponse:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(header)
-    writer.writerows([[_safe_cell(c) for c in row] for row in rows])
+    writer.writerows(rows)
     return StreamingResponse(
         iter([buffer.getvalue()]),
         media_type="text/csv",

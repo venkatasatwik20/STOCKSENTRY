@@ -1,6 +1,6 @@
 """Inventory snapshot endpoints: upload, list, detail, sample downloads."""
 import logging
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -10,7 +10,7 @@ from app.database import get_db
 from app.models import InventoryItem
 from app.schemas import ItemOut, UploadResult
 from app.services.analysis import create_run, current_run, items_for_run, run_stats, serialize_item
-from app.services.csv_import import MAX_FILE_BYTES, CsvFormatError, parse_inventory_csv
+from app.services.csv_import import CsvFormatError, parse_inventory_csv
 from app.services.demo import INVALID_SAMPLE_FILE, SAMPLE_FILE
 
 log = logging.getLogger("stocksentry")
@@ -44,10 +44,7 @@ async def upload_inventory(
     filename = file.filename or "upload.csv"
     if not filename.lower().endswith(".csv"):
         raise HTTPException(status_code=422, detail="Only .csv files can be imported.")
-    # Read at most one byte past the limit, so an oversized file is never held in full.
-    content = await file.read(MAX_FILE_BYTES + 1)
-    if len(content) > MAX_FILE_BYTES:
-        raise HTTPException(status_code=413, detail="The file is larger than 2 MB. Split it into smaller snapshots.")
+    content = await file.read()
     try:
         parsed = parse_inventory_csv(content)
     except CsvFormatError as exc:
@@ -62,8 +59,6 @@ async def upload_inventory(
         )
 
     snap = snapshot_date or date.today()
-    if snap > date.today() + timedelta(days=1):
-        raise HTTPException(status_code=422, detail="The count date cannot be in the future.")
     latest = current_run(db)
     if latest is not None and snap < latest.snapshot_date:
         raise HTTPException(

@@ -47,19 +47,7 @@ def get_db():
 
 
 def init_db() -> None:
-    """Create missing tables, and add indexes introduced after a database was created.
-
-    Non-destructive: existing rows are never changed or removed.
-    """
-    import logging
-
-    from sqlalchemy import text
-
+    """Create all tables if they do not exist yet."""
     from app import models  # noqa: F401  (registers the models on Base)
 
     Base.metadata.create_all(bind=engine)
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_items_run_product ON inventory_items (run_id, product_id)"))
-    except Exception:  # an older database that already holds duplicates: keep working, just warn
-        logging.getLogger("stocksentry").warning("Could not add the one-row-per-product index; existing data has duplicates.")

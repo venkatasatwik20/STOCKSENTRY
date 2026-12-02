@@ -10,8 +10,6 @@ import { todayIso } from "../utils/format";
 
 type Step = "choose" | "working" | "done";
 
-const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // must match the server limit
-
 const STEPS: { key: Step; label: string }[] = [
   { key: "choose", label: "Choose file" },
   { key: "working", label: "Validate and analyse" },
@@ -42,16 +40,6 @@ export function UploadPanel({ onClose }: { onClose?: () => void }) {
     if (!f.name.toLowerCase().endsWith(".csv")) {
       setFile(null);
       setError("Choose a .csv file. Excel workbooks must be saved as CSV first.");
-      return;
-    }
-    if (f.size > MAX_UPLOAD_BYTES) {
-      setFile(null);
-      setError("The file is larger than 2 MB. Split it into smaller snapshots.");
-      return;
-    }
-    if (f.size === 0) {
-      setFile(null);
-      setError("The file is empty.");
       return;
     }
     setFile(f);
@@ -158,7 +146,6 @@ export function UploadPanel({ onClose }: { onClose?: () => void }) {
               className="field"
               value={snapshot}
               min={minDate}
-              max={todayIso()}
               onChange={(e) => setSnapshot(e.target.value)}
               required
             />

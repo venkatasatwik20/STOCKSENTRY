@@ -2,7 +2,7 @@
 // screen), so it fits wherever it is placed: full table when there is room, the
 // same table without the stock-position column when space is tighter, and
 // stacked rows in narrow spaces. Nothing can spill outside the panel.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import type { Item } from "../types";
@@ -24,8 +24,7 @@ type Layout = "table-bar" | "table" | "stacked";
 function useContainerLayout(allowBar: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
-  // Measure before the first paint so the wrong layout never flashes.
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = ref.current;
     if (!el) return;
     setWidth(el.clientWidth);

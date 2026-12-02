@@ -25,7 +25,7 @@ Only through the workflow: someone investigates and resolves it with the outcome
 For one store, yes: a few thousand rows import in well under a second on SQLite. For a chain we would move to PostgreSQL and add store IDs; the engine code would not change.
 
 **9. What did you actually test?**
-65 automated backend tests (all passing) and ten labelled synthetic scenarios (10/10 produce the designed finding). We also ran the app in a browser at desktop, tablet and phone widths. We have not tested with real stores or users.
+40 automated backend tests (all passing) and ten labelled synthetic scenarios (10/10 produce the designed finding). We also ran the app in a browser at desktop, tablet and phone widths. We have not tested with real stores or users.
 
 **10. What is the value-at-risk figure?**
 Units on record but not located × unit price. It is labelled an estimate: some of those units may be found on recount.
