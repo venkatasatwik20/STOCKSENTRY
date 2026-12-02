@@ -1,0 +1,9 @@
+product_id,product_name,category,unit_price,opening_stock,stock_received,units_sold,returns,transfers_out,adjustments,recorded_stock,shelf_count,backroom_count,period_days,scenario
+SYN-9001,Valid Row Example,Test,50,10,6,8,0,0,0,8,5,3,7,valid
+,Missing Product ID,Test,50,10,6,8,0,0,0,8,5,3,7,missing id
+SYN-9003,Text In Number Field,Test,50,ten,6,8,0,0,0,8,5,3,7,bad number
+SYN-9004,Negative Shelf Count,Test,50,10,6,8,0,0,0,8,-5,3,7,negative
+SYN-9005,Missing Recorded Stock,Test,50,10,6,8,0,0,0,,5,3,7,missing value
+SYN-9006,Duplicate A,Test,50,10,6,8,0,0,0,8,5,3,7,duplicate
+SYN-9006,Duplicate B,Test,50,10,6,8,0,0,0,8,4,4,7,duplicate
+SYN-9008,Fractional Units,Test,50,10.5,6,8,0,0,0,8,5,3,7,fraction

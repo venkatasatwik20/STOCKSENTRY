@@ -1,0 +1,45 @@
+product_id,product_name,category,unit_price,opening_stock,stock_received,units_sold,returns,transfers_out,adjustments,recorded_stock,shelf_count,backroom_count,period_days,scenario
+SYN-1001,Toned Milk 1L,Dairy,58,160,84,80,0,0,0,164,90,74,7,Normal
+SYN-1002,Curd Cup 400g,Dairy,45,70,48,46,1,0,0,73,40,33,7,Normal
+SYN-1003,Paneer Block 200g,Dairy,95,53,24,24,0,0,0,53,29,24,7,Normal
+SYN-1004,Salted Butter 100g,Dairy,60,38,24,25,1,0,0,38,20,18,7,Normal
+SYN-1005,Cheese Slices 200g,Dairy,145,27,12,14,0,2,0,23,12,11,7,Normal
+SYN-1006,Basmati Rice 5kg,Staples,690,30,12,13,0,0,0,40,15,14,7,Synthetic issue: record_error
+SYN-1007,Whole Wheat Atta 5kg,Staples,285,51,24,27,0,0,0,48,26,22,7,Normal
+SYN-1008,Toor Dal 1kg,Staples,165,41,18,18,0,0,0,41,22,19,7,Normal
+SYN-1009,Sunflower Oil 1L,Staples,155,62,42,40,0,0,0,64,35,29,7,Normal
+SYN-1010,Iodised Salt 1kg,Staples,28,50,30,30,0,0,0,50,27,23,7,Normal
+SYN-1011,Sugar 1kg,Staples,48,60,36,37,0,0,0,59,32,27,7,Normal
+SYN-1012,Besan 500g,Staples,62,27,12,14,0,0,0,25,13,12,7,Normal
+SYN-1013,Masala Tea 250g,Beverages,140,56,6,23,0,0,0,39,21,18,7,Normal
+SYN-1014,Instant Coffee 100g,Beverages,310,28,12,13,0,0,0,27,14,13,7,Normal
+SYN-1015,Mango Drink 1.2L,Beverages,75,73,36,38,0,0,0,71,39,32,7,Normal
+SYN-1016,Cola 750ml,Beverages,40,106,72,70,0,0,0,108,59,49,7,Normal
+SYN-1017,Packaged Water 1L,Beverages,20,183,114,112,0,0,0,185,101,84,7,Normal
+SYN-1018,Glucose Biscuits 250g,Snacks,30,95,54,52,0,2,0,95,52,43,7,Normal
+SYN-1019,Salted Chips 90g,Snacks,20,127,90,89,0,0,1,127,0,0,7,Synthetic issue: phantom
+SYN-1020,Namkeen Mix 400g,Snacks,95,53,18,23,1,0,0,49,26,23,7,Normal
+SYN-1021,Dark Chocolate 80g,Snacks,110,40,24,22,0,0,0,42,23,19,7,Normal
+SYN-1022,Instant Noodles 4-pack,Snacks,56,105,66,66,0,0,0,105,57,48,7,Normal
+SYN-1023,Oats 1kg,Breakfast,199,25,18,13,0,0,0,30,16,14,7,Normal
+SYN-1024,Corn Flakes 475g,Breakfast,185,25,18,16,0,0,0,27,14,13,7,Normal
+SYN-1025,Mixed Fruit Jam 500g,Breakfast,160,20,6,8,0,0,0,18,9,9,7,Normal
+SYN-1026,Honey 250g,Breakfast,150,16,12,8,0,2,0,18,9,9,7,Normal
+SYN-1027,Bath Soap 4-pack,Personal care,160,51,24,26,0,0,0,49,26,23,7,Normal
+SYN-1028,Shampoo 340ml,Personal care,299,26,18,16,0,0,0,28,15,13,7,Normal
+SYN-1029,Toothpaste 150g,Personal care,105,49,24,26,0,0,0,47,25,22,7,Normal
+SYN-1030,Hand Wash Refill 750ml,Personal care,125,29,12,15,1,0,0,27,14,13,7,Normal
+SYN-1031,Face Cream 50g,Personal care,245,16,6,7,0,2,0,13,7,6,7,Normal
+SYN-1032,Detergent Powder 2kg,Household,260,38,24,20,0,0,0,42,16,12,7,Synthetic issue: shrink
+SYN-1033,Dishwash Liquid 750ml,Household,150,42,12,18,0,0,0,36,19,17,7,Normal
+SYN-1034,Floor Cleaner 1L,Household,199,25,18,15,0,0,0,28,15,13,7,Normal
+SYN-1035,Garbage Bags 30-pack,Household,120,25,12,11,0,0,0,26,14,12,7,Normal
+SYN-1036,Tissue Roll 4-pack,Household,180,27,12,13,0,0,0,26,14,12,7,Normal
+SYN-1037,Mosquito Repellent Refill,Household,85,37,24,21,0,0,0,40,22,18,7,Normal
+SYN-1038,Brown Bread 400g,Bakery,50,117,66,63,0,0,0,120,0,120,7,Synthetic issue: replenish
+SYN-1039,Rusk 300g,Bakery,65,38,24,22,1,0,0,41,22,19,7,Normal
+SYN-1040,Eggs Tray 12,Fresh,96,86,54,58,0,0,0,82,0,82,7,Synthetic issue: replenish
+SYN-1041,Frozen Peas 500g,Frozen,120,26,18,16,0,0,0,28,15,13,7,Normal
+SYN-1042,Ice Cream Tub 700ml,Frozen,240,25,18,13,0,0,0,30,16,14,7,Normal
+SYN-1043,Baby Diapers M 40,Baby care,699,15,12,7,0,0,0,20,11,9,7,Normal
+SYN-1044,Infant Cereal 300g,Baby care,285,16,12,8,0,0,0,20,11,9,7,Normal

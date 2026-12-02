@@ -1,0 +1,45 @@
+product_id,product_name,category,unit_price,opening_stock,stock_received,units_sold,returns,transfers_out,adjustments,recorded_stock,shelf_count,backroom_count,period_days,scenario
+SYN-1001,Toned Milk 1L,Dairy,58,164,26,98,2,0,4,90,0,0,7,TS-10 High-priority phantom (fast seller)
+SYN-1002,Curd Cup 400g,Dairy,45,73,42,44,0,0,0,71,39,32,7,Normal
+SYN-1003,Paneer Block 200g,Dairy,95,48,24,23,0,2,0,47,25,22,7,Normal
+SYN-1004,Salted Butter 100g,Dairy,60,37,24,19,0,0,0,42,23,19,7,Normal
+SYN-1005,Cheese Slices 200g,Dairy,145,31,12,16,0,0,1,26,14,12,7,Normal
+SYN-1006,Basmati Rice 5kg,Staples,690,27,12,14,1,0,0,36,14,12,7,Synthetic issue: record_error
+SYN-1007,Whole Wheat Atta 5kg,Staples,285,46,36,30,0,0,0,52,28,24,7,Normal
+SYN-1008,Toor Dal 1kg,Staples,165,37,18,18,0,0,0,37,20,17,7,Normal
+SYN-1009,Sunflower Oil 1L,Staples,155,62,0,38,0,0,0,24,0,24,7,"TS-03 Shelf empty, stock in backroom"
+SYN-1010,Iodised Salt 1kg,Staples,28,48,36,32,1,0,0,53,29,24,7,TS-01 Normal availability
+SYN-1011,Sugar 1kg,Staples,48,61,42,40,0,0,0,63,34,29,7,Normal
+SYN-1012,Besan 500g,Staples,62,27,18,15,0,0,0,30,16,14,7,Normal
+SYN-1013,Masala Tea 250g,Beverages,140,39,0,21,0,0,0,18,0,0,7,"TS-02 Phantom stock-out (empty shelf, record positive)"
+SYN-1014,Instant Coffee 100g,Beverages,310,27,12,13,0,0,0,26,14,12,7,Normal
+SYN-1015,Mango Drink 1.2L,Beverages,75,76,48,48,0,0,0,76,41,35,7,Normal
+SYN-1016,Cola 750ml,Beverages,40,107,66,66,0,0,0,107,58,49,7,Normal
+SYN-1017,Packaged Water 1L,Beverages,20,183,0,139,0,0,0,44,8,36,7,"TS-07 Low shelf cover, fast seller"
+SYN-1018,Glucose Biscuits 250g,Snacks,30,96,60,60,1,0,1,96,52,44,7,Normal
+SYN-1019,Salted Chips 90g,Snacks,20,128,84,86,0,0,0,126,0,0,7,Synthetic issue: phantom
+SYN-1020,Namkeen Mix 400g,Snacks,95,49,30,28,0,0,0,51,28,23,7,Normal
+SYN-1021,Dark Chocolate 80g,Snacks,110,38,6,22,0,0,0,22,6,4,7,TS-05 Unaccounted stock (count below record and ledger)
+SYN-1022,Instant Noodles 4-pack,Snacks,56,108,60,63,0,2,0,103,37,26,7,Synthetic issue: shrink
+SYN-1023,Oats 1kg,Breakfast,199,26,12,13,0,0,0,25,13,12,7,Normal
+SYN-1024,Corn Flakes 475g,Breakfast,185,27,12,12,0,0,1,26,14,12,7,Normal
+SYN-1025,Mixed Fruit Jam 500g,Breakfast,160,17,0,17,0,0,0,0,0,0,7,TS-06 Genuine stock-out (all zero)
+SYN-1026,Honey 250g,Breakfast,150,18,6,8,0,0,0,16,8,8,7,Normal
+SYN-1027,Bath Soap 4-pack,Personal care,160,49,24,25,0,0,0,48,26,22,7,Normal
+SYN-1028,Shampoo 340ml,Personal care,299,42,0,28,1,0,0,21,9,6,7,"TS-04 Record error (count matches ledger, record too high)"
+SYN-1029,Toothpaste 150g,Personal care,105,52,24,25,1,0,0,52,28,24,7,Normal
+SYN-1030,Hand Wash Refill 750ml,Personal care,125,25,18,14,0,0,0,29,15,14,7,Normal
+SYN-1031,Face Cream 50g,Personal care,245,17,6,7,0,0,0,16,8,8,7,Normal
+SYN-1032,Detergent Powder 2kg,Household,260,41,18,18,0,0,0,41,15,10,7,Synthetic issue: shrink
+SYN-1033,Dishwash Liquid 750ml,Household,150,39,18,17,0,0,0,40,22,18,7,Normal
+SYN-1034,Floor Cleaner 1L,Household,199,28,12,12,0,0,0,28,15,13,7,Normal
+SYN-1035,Garbage Bags 30-pack,Household,120,25,0,33,0,0,0,16,10,6,7,TS-08 Ledger anomaly (receipt not posted)
+SYN-1036,Tissue Roll 4-pack,Household,180,28,18,16,0,0,0,30,16,14,7,Normal
+SYN-1037,Mosquito Repellent Refill,Household,85,41,12,17,0,0,0,36,19,17,7,Normal
+SYN-1038,Brown Bread 400g,Bakery,50,117,72,70,1,0,0,120,0,120,7,Synthetic issue: replenish
+SYN-1039,Rusk 300g,Bakery,65,38,24,25,0,0,0,37,20,17,7,Normal
+SYN-1040,Eggs Tray 12,Fresh,96,85,54,57,0,0,0,82,0,82,7,Synthetic issue: replenish
+SYN-1041,Frozen Peas 500g,Frozen,120,28,12,15,0,0,0,25,13,12,7,Normal
+SYN-1042,Ice Cream Tub 700ml,Frozen,240,29,0,17,0,12,0,12,0,0,7,TS-09 Phantom from unposted transfer (ledger expects zero)
+SYN-1043,Baby Diapers M 40,Baby care,699,20,0,6,0,2,0,12,6,6,7,Normal
+SYN-1044,Infant Cereal 300g,Baby care,285,14,12,7,0,0,0,19,10,9,7,Normal

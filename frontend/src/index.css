@@ -1,0 +1,121 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-base text-ink antialiased;
+    font-feature-settings: "kern";
+  }
+  /* Quantities and money always line up in columns. */
+  .num,
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid #2e6a4f;
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: #9fd1b5;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
+  }
+}
+
+@layer components {
+  /* Buttons: 40px tall on desktop, 44px on touch screens. */
+  .btn {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap rounded border px-3.5 text-base font-medium transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+  @media (pointer: coarse) {
+    .btn {
+      min-height: 44px;
+    }
+  }
+  .btn-primary {
+    @apply btn border-forest bg-forest text-white hover:border-forest-dark hover:bg-forest-dark active:bg-ledger;
+  }
+  .btn-secondary {
+    @apply btn border-line-strong bg-surface text-ink hover:border-ink-faint hover:bg-paper active:bg-line;
+  }
+  .btn-danger {
+    @apply btn border-critical bg-surface text-critical hover:bg-critical-tint active:bg-critical-line;
+  }
+  .btn-ghost {
+    @apply btn border-transparent bg-transparent text-ink-soft hover:bg-paper hover:text-ink;
+  }
+  .field {
+    @apply block min-h-[40px] w-full rounded border border-line-strong bg-surface px-3 text-md text-ink placeholder:text-ink-faint hover:border-ink-faint focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 sm:text-base;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink-soft;
+  }
+  .panel {
+    @apply border border-line bg-surface;
+  }
+  .panel-head {
+    @apply flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5;
+  }
+  .panel-title {
+    @apply text-md font-semibold text-ink;
+  }
+  .link {
+    @apply font-medium text-forest underline-offset-2 hover:underline;
+  }
+  .sku {
+    @apply font-mono text-sm text-ink-soft;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes skeleton {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  @apply rounded bg-line;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.drawer-in {
+  animation: drawer-in 160ms ease-out;
+}
