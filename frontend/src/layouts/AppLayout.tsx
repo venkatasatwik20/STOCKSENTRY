@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings as SettingsIcon, X } from "lucide-react";
 import { usePersistentState } from "../hooks/usePersistentState";
-import { Logo } from "../components/Common";
+import { Logo, ProductId } from "../components/Common";
 import { ItemDrawer } from "../components/ItemDrawer";
 import { PriorityBadge } from "../components/Badges";
 import { useInventoryData } from "../hooks/useInventoryData";
@@ -232,7 +232,7 @@ function GlobalSearch() {
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{m.product_name}</span>
-                      <span className="sku">{m.product_id}</span>
+                      <ProductId id={m.product_id} />
                     </span>
                     <PriorityBadge priority={m.priority} />
                   </button>

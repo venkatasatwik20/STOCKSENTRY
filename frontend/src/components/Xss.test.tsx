@@ -21,3 +21,14 @@ describe("XSS safety", () => {
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
   });
 });
+
+describe("Product codes", () => {
+  it("hides synthetic SYN- codes but shows real ones", () => {
+    ResizeObserverStub.width = 1200;
+    const { container } = render(
+      <InventoryTable items={[makeItem({ id: 1, product_id: "SYN-1001" }), makeItem({ id: 2, product_id: "SKU-778" })]} caption="Products" />,
+    );
+    expect(container.textContent).not.toContain("SYN-1001");
+    expect(container.textContent).toContain("SKU-778");
+  });
+});

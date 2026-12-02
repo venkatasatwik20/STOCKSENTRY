@@ -132,7 +132,13 @@ export function SyntheticNote({ filename }: { filename?: string }) {
   if (!synthetic) return null;
   return (
     <p className="border-l-2 border-amber bg-amber-tint px-3 py-2 text-sm text-ink">
-      Showing synthetic demonstration data (product IDs start with SYN-). It is not from a real store.
+      Showing synthetic demonstration data. It is not from a real store.
     </p>
   );
+}
+
+/** A product's own code (SKU). Synthetic demo codes ("SYN-…") are placeholders, so they are not shown. */
+export function ProductId({ id }: { id: string }) {
+  if (id.startsWith("SYN-")) return null;
+  return <span className="sku">{id}</span>;
 }

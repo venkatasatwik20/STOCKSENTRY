@@ -1,3 +1,4 @@
+import { ProductId } from "../components/Common";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInventoryData } from "../hooks/useInventoryData";
@@ -87,7 +88,7 @@ export function CapabilitiesSection() {
               <figure className="rounded-md border border-line bg-surface p-4">
                 <figcaption className="mb-3 flex items-baseline justify-between gap-3 text-sm">
                   <span>
-                    <span className="font-semibold">{top.product_name}</span> <span className="sku">{top.product_id}</span>
+                    <span className="font-semibold">{top.product_name}</span> <ProductId id={top.product_id} />
                   </span>
                   <span className="num font-display text-lg font-bold">
                     {top.score}

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useInventoryData } from "../hooks/useInventoryData";
 import { HealthBreakdown, PriorityChart, TrendChart } from "../components/Charts";
-import { PageSkeleton, Panel, SyntheticNote } from "../components/Common";
+import { PageSkeleton, Panel, SyntheticNote, ProductId } from "../components/Common";
 import { InventoryTable } from "../components/InventoryTable";
 import { FindingTag, PriorityBadge, StatusBadge } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
@@ -128,7 +128,7 @@ export function Overview() {
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium">{i.product_name}</span>
-                        <span className="sku">{i.product_id}</span>
+                        <ProductId id={i.product_id} />
                       </span>
                       <span className="mt-0.5 block">
                         <FindingTag finding={i.finding} />
@@ -191,7 +191,7 @@ export function Overview() {
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium">{i.product_name}</span>
-                        <span className="sku">{i.product_id}</span>
+                        <ProductId id={i.product_id} />
                       </span>
                       <span className="mt-0.5 block">
                         <FindingTag finding={i.finding} />

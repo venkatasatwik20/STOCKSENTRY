@@ -27,7 +27,7 @@ export function TechSection() {
             </p>
             <dl className="mt-8 space-y-4 border-t border-line pt-6">
               <Fact term="Detection approach" desc="Explainable rules, not machine learning. We have no labelled store data to train or validate a model." />
-              <Fact term="Data in this demo" desc="Synthetic: 44 invented products (IDs start with SYN-) across four weekly snapshots." />
+              <Fact term="Data in this demo" desc="Synthetic: 44 invented products across four weekly snapshots." />
               <Fact term="Input today" desc="CSV upload. There are no live POS or ERP integrations yet." />
             </dl>
             <a href={REPO_URL} className="btn-secondary mt-8 min-h-[44px]">

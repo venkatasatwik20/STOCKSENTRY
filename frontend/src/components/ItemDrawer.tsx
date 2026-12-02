@@ -1,5 +1,6 @@
 // Product detail panel: the full explanation for one product, plus the
 // alert workflow (start investigation -> resolve with outcome -> reopen).
+import { ProductId } from "./Common";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
@@ -73,9 +74,15 @@ export function ItemDrawer() {
             </h2>
             {item && (
               <p className="mt-0.5 text-sm text-ink-faint">
-                <span className="sku">{item.product_id}</span>
-                <span className="mx-2">/</span>
-                {item.category}
+                {item.product_id.startsWith("SYN-") ? (
+                  item.category
+                ) : (
+                  <>
+                    <ProductId id={item.product_id} />
+                    <span className="mx-2">/</span>
+                    {item.category}
+                  </>
+                )}
               </p>
             )}
           </div>

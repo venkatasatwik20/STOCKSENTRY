@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import { usePersistentState } from "../hooks/usePersistentState";
-import { PageSkeleton, Panel } from "../components/Common";
+import { PageSkeleton, Panel, ProductId } from "../components/Common";
 import { FindingTag, PriorityBadge, StatusBadge } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
 import type { AlertStatus, Priority } from "../types";
@@ -140,7 +140,7 @@ export function Alerts() {
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium">{i.product_name}</span>
-                    <span className="sku">{i.product_id}</span>
+                    <ProductId id={i.product_id} />
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <FindingTag finding={i.finding} />

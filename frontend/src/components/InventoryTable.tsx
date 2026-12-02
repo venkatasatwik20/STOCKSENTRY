@@ -2,6 +2,7 @@
 // screen), so it fits wherever it is placed: full table when there is room, the
 // same table without the stock-position column when space is tighter, and
 // stacked rows in narrow spaces. Nothing can spill outside the panel.
+import { ProductId } from "./Common";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
@@ -130,7 +131,7 @@ export function InventoryTable({
                   <td className="max-w-[280px] px-3 py-2.5">
                     <p className="truncate font-medium" title={i.product_name}>{i.product_name}</p>
                     <p className="flex flex-wrap items-center gap-x-2">
-                      <span className="sku">{i.product_id}</span>
+                      <ProductId id={i.product_id} />
                       {showFinding && i.finding !== "healthy" && <FindingTag finding={i.finding} />}
                     </p>
                   </td>
@@ -183,7 +184,7 @@ export function InventoryTable({
                 <span className="flex items-start justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-medium">{i.product_name}</span>
-                    <span className="sku">{i.product_id}</span>
+                    <ProductId id={i.product_id} />
                   </span>
                   <PriorityBadge priority={i.priority} score={i.score > 0 ? i.score : undefined} />
                 </span>

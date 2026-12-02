@@ -3,7 +3,7 @@ import { Check, X } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import { useToast } from "../hooks/useToast";
 import { api, ApiError } from "../services/api";
-import { PageSkeleton, Panel } from "../components/Common";
+import { PageSkeleton, Panel, ProductId } from "../components/Common";
 import { FindingTag } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
 import type { Finding } from "../types";
@@ -161,7 +161,7 @@ export function DetectionCentre() {
                     <span className="min-w-0">
                       <span className="block font-medium">{item.scenario}</span>
                       <span className="text-sm text-ink-soft">
-                        {item.product_name} <span className="sku">{item.product_id}</span>
+                        {item.product_name} <ProductId id={item.product_id} />
                       </span>
                     </span>
                     <FindingTag finding={item.finding} />
