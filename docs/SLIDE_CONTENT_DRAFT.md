@@ -38,7 +38,7 @@ Recharts | Charts | Declarative React charts
 FastAPI | Backend API | Validation via Pydantic, auto docs
 Pandas | CSV processing | Robust parsing of messy files
 SQLAlchemy + SQLite | Storage | Zero setup, easy move to PostgreSQL
-Pytest | Testing | 37 automated backend tests
+Pytest | Testing | 65 automated backend tests
 
 **Decision | Alternative rejected | Why**
 Rule-based detection | ML / Isolation Forest | No labelled data; rules are explainable and testable
@@ -62,7 +62,7 @@ Output: "Count every location; if nothing is found, set the record from 90 to 0 
 
 **Success check: metric | target | measurement**
 Scenario accuracy | 10/10 labelled cases | Detection Centre + pytest (achieved on synthetic data)
-Automated tests | 100% passing | `pytest` (37/37 passing)
+Automated tests | 100% passing | `pytest` (65/65 passing)
 Time to first action | under 2 minutes from upload | Timed demo walkthrough (target, not yet measured with users)
 Phantom recovery rate | to be measured | Share of resolved alerts marked "stock found" or "record corrected" in a pilot (future)
 

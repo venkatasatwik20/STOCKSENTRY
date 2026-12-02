@@ -21,7 +21,7 @@ It then classifies each product (phantom, replenish from backroom, record error,
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Lucide icons, React Router, GSAP and Lenis (landing page motion) |
 | Backend | Python 3.11+, FastAPI, SQLAlchemy 2, Pydantic 2, Pandas |
 | Database | SQLite (single file, created automatically) |
-| Tests | Pytest (40 backend tests) |
+| Tests | Pytest (65 backend tests), Vitest + React Testing Library (14 frontend tests) |
 
 No paid APIs, no cloud services, no sign-in.
 
@@ -30,7 +30,7 @@ No paid APIs, no cloud services, no sign-in.
 ## Prerequisites
 
 - **Python 3.11 or newer** (`python --version`)
-- **Node.js 18 or newer** with npm (`node --version`)
+- **Node.js 20.19 or newer** with npm (`node --version`). Vite 7 needs it.
 - Git (optional)
 
 ---
@@ -51,7 +51,7 @@ uvicorn app.main:app --reload --port 8000
 
 On first start the database file `backend/stocksentry.db` is created and the synthetic demo data (four weekly snapshots) is loaded automatically. Check it is running: <http://localhost:8000/api/health> should return `{"status":"ok"}`. Interactive API docs: <http://localhost:8000/docs>.
 
-To start with an empty database instead, set `STOCKSENTRY_SEED_DEMO=false` before starting.
+To start with an empty database instead, set `STOCKSENTRY_SEED_DEMO=false` before starting. On a public deployment you can switch off the reset and clear buttons with `STOCKSENTRY_DEMO_CONTROLS=false`.
 
 ## 2. Frontend setup
 
@@ -164,12 +164,15 @@ High ≥ 70, Medium ≥ 40, Low > 0 (editable in Settings). The score is a **ran
 
 ```bash
 cd backend
-pytest -q
+pytest -q          # 65 backend tests
+
+cd ../frontend
+npm test           # 14 frontend tests (Vitest + React Testing Library)
 ```
 
-40 tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
+65 backend tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
 
-Frontend checks: `npm run typecheck` and `npm run build`.
+Frontend checks: `npm test`, `npm run typecheck` and `npm run build`. A full audit report is in `docs/AUDIT_REPORT.md`.
 
 To test the detection engine by hand, open **Detection Centre → Labelled test scenarios**: each TS row shows the finding it was designed for and whether the engine produced it.
 

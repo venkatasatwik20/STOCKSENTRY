@@ -45,6 +45,19 @@ app.add_middleware(
 )
 
 
+MAX_UPLOAD_REQUEST_BYTES = 2 * 1024 * 1024 + 256 * 1024  # the 2 MB file plus form overhead
+
+
+@app.middleware("http")
+async def limit_upload_size(request: Request, call_next):
+    """Refuse oversized uploads from the declared size, before the body is read."""
+    if request.url.path == "/api/upload":
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > MAX_UPLOAD_REQUEST_BYTES:
+            return JSONResponse(status_code=413, content={"detail": "The file is larger than 2 MB. Split it into smaller snapshots."})
+    return await call_next(request)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_handler(_request: Request, exc: RequestValidationError):
     """Turn Pydantic's technical errors into one readable sentence."""

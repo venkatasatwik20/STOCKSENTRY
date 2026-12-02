@@ -1,4 +1,6 @@
 """Dashboard aggregates, run history, settings and demo-data controls."""
+import os
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -75,13 +77,22 @@ def write_settings(body: SettingsUpdate, db: Session = Depends(get_db)):
     return read_settings(db)
 
 
+def _require_demo_controls() -> None:
+    """Reset and clear wipe every snapshot. A public deployment can turn them off
+    with STOCKSENTRY_DEMO_CONTROLS=false (there is no sign-in in this prototype)."""
+    if os.getenv("STOCKSENTRY_DEMO_CONTROLS", "true").lower() != "true":
+        raise HTTPException(status_code=403, detail="Resetting or clearing data is turned off on this server.")
+
+
 @router.post("/demo/reset", response_model=MessageOut)
 def reset_demo(db: Session = Depends(get_db)):
+    _require_demo_controls()
     count = load_demo(db)
     return {"message": f"Synthetic demo data loaded ({count} weekly snapshots)."}
 
 
 @router.post("/demo/clear", response_model=MessageOut)
 def clear_data(db: Session = Depends(get_db)):
+    _require_demo_controls()
     clear_all(db)
     return {"message": "All inventory data cleared."}

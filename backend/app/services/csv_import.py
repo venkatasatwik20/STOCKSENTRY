@@ -16,6 +16,10 @@ from app.reconciliation import InventoryInput
 
 MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB is plenty for a store snapshot
 MAX_ROWS = 5000
+# Upper bound for any single quantity. Keeps values well inside SQLite's 64-bit
+# integer range (larger numbers used to pass validation and then fail on save).
+MAX_QUANTITY = 10_000_000
+MAX_PRICE = 10_000_000.0
 
 REQUIRED_COLUMNS = [
     "product_id",
@@ -83,11 +87,17 @@ def normalise_header(name: str) -> str:
     return HEADER_ALIASES.get(key, key)
 
 
+class TooLargeError(ValueError):
+    pass
+
+
 def _parse_int(raw: str) -> int:
     cleaned = raw.replace(",", "").replace(" ", "")
     value = float(cleaned)  # raises ValueError for text
-    if not value.is_integer():
+    if not value.is_integer():  # also False for inf and nan
         raise ValueError("not a whole number")
+    if abs(value) > MAX_QUANTITY:
+        raise TooLargeError
     return int(value)
 
 
@@ -96,6 +106,12 @@ def _parse_float(raw: str) -> float:
 
 
 def decode(content: bytes) -> str:
+    # Excel's "Unicode Text" export is UTF-16 with a byte-order mark.
+    if content.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return content.decode("utf-16")
+        except UnicodeDecodeError:
+            raise CsvFormatError("The file is not readable text. Save it as a UTF-8 CSV and try again.")
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             return content.decode(encoding)
@@ -111,8 +127,11 @@ def parse_inventory_csv(content: bytes) -> ParseResult:
         raise CsvFormatError("The file is larger than 2 MB. Split it into smaller snapshots.")
 
     text = decode(content)
+    first_line = text.lstrip().split("\n", 1)[0]
+    # Many European/Indian Excel locales save "CSV" with semicolons; some tools use tabs.
+    delimiter = max((",", ";", "\t"), key=first_line.count)
     try:
-        df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, skip_blank_lines=True)
+        df = pd.read_csv(io.StringIO(text), sep=delimiter, dtype=str, keep_default_na=False, skip_blank_lines=True)
     except (pd.errors.ParserError, pd.errors.EmptyDataError):
         raise CsvFormatError("The file could not be read as a CSV. Check that values are comma-separated.")
 
@@ -150,8 +169,11 @@ def parse_inventory_csv(content: bytes) -> ParseResult:
                 continue
             try:
                 number = _parse_int(raw_value)
+            except TooLargeError:
+                row_errors.append(RowIssue(row_no, pid, col, f"{col} is too large (maximum {MAX_QUANTITY:,})."))
+                continue
             except ValueError:
-                row_errors.append(RowIssue(row_no, pid, col, f"{col} must be a whole number, got '{raw_value}'."))
+                row_errors.append(RowIssue(row_no, pid, col, f"{col} must be a whole number, got '{raw_value[:30]}'."))
                 continue
             if number < 0:
                 row_errors.append(RowIssue(row_no, pid, col, f"{col} cannot be negative ({number})."))
@@ -162,6 +184,8 @@ def parse_inventory_csv(content: bytes) -> ParseResult:
         if values.get("adjustments"):
             try:
                 adjustments = _parse_int(values["adjustments"])
+            except TooLargeError:
+                row_errors.append(RowIssue(row_no, pid, "adjustments", f"adjustments is too large (maximum {MAX_QUANTITY:,})."))
             except ValueError:
                 row_errors.append(RowIssue(row_no, pid, "adjustments", "adjustments must be a whole number."))
 
@@ -169,19 +193,19 @@ def parse_inventory_csv(content: bytes) -> ParseResult:
         if values.get("unit_price"):
             try:
                 unit_price = _parse_float(values["unit_price"])
-                if unit_price < 0:
+                if not (0 <= unit_price <= MAX_PRICE):  # also rejects nan and inf
                     raise ValueError
             except ValueError:
-                row_errors.append(RowIssue(row_no, pid, "unit_price", "unit_price must be a non-negative number."))
+                row_errors.append(RowIssue(row_no, pid, "unit_price", f"unit_price must be a number from 0 to {MAX_PRICE:,.0f}."))
 
         period_days = 7
         if values.get("period_days"):
             try:
                 period_days = _parse_int(values["period_days"])
-                if period_days < 1:
+                if not (1 <= period_days <= 366):
                     raise ValueError
             except ValueError:
-                row_errors.append(RowIssue(row_no, pid, "period_days", "period_days must be a whole number of at least 1."))
+                row_errors.append(RowIssue(row_no, pid, "period_days", "period_days must be a whole number from 1 to 366."))
 
         if row_errors:
             result.errors.extend(row_errors)

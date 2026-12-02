@@ -46,12 +46,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   });
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
+  const rerun = useRef(false);
 
-  const refresh = useCallback(() => {
-    // Collapse concurrent refreshes into one request set.
-    if (inflight.current) return inflight.current;
+  const refresh = useCallback((): Promise<void> => {
+    // A refresh asked for while one is running must not reuse the older
+    // response (it may predate the change that triggered it). Queue exactly one
+    // follow-up and resolve both callers when that follow-up finishes.
+    if (inflight.current) {
+      rerun.current = true;
+      return inflight.current.then(() => (inflight.current ? inflight.current : undefined));
+    }
     setState((s) => ({ ...s, refreshing: !s.loading }));
-    const p = Promise.all([api.summary(), api.items(), api.runs(), api.settings()])
+    const p: Promise<void> = Promise.all([api.summary(), api.items(), api.runs(), api.settings()])
       .then(([summary, items, runs, settings]) => {
         setState({ summary, items, runs, settings, loading: false, refreshing: false, error: null, loadedAt: Date.now() });
       })
@@ -61,6 +67,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => {
         inflight.current = null;
+        if (rerun.current) {
+          rerun.current = false;
+          void refresh();
+        }
       });
     inflight.current = p;
     return p;

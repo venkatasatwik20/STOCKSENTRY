@@ -30,7 +30,7 @@
 
 > Worked example: toned milk. Opening 164, received 26, returns 2, sold 98, adjustments 4. Expected 90, record 90, counted zero. Finding: suspected phantom stock-out. Score 100: 35 for the empty shelf, 15 for nothing in the backroom, 25 for the size of the gap, 15 for selling 14 a day, 10 for ₹5,220 not located.
 >
-> What we have tested: 40 automated backend tests and ten labelled synthetic scenarios, all producing the designed finding. What we have *not* done: run it in a real store. All data is synthetic. The score is a ranking aid, not a measured probability. Our biggest risk is data quality, which is why we reject bad rows loudly instead of guessing.
+> What we have tested: 65 automated backend tests and ten labelled synthetic scenarios, all producing the designed finding. What we have *not* done: run it in a real store. All data is synthetic. The score is a ranking aid, not a measured probability. Our biggest risk is data quality, which is why we reject bad rows loudly instead of guessing.
 
 ### Live demo (M2 drives, M1 narrates, ~90 s)
 

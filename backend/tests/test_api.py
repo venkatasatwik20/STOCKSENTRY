@@ -2,7 +2,7 @@
 import csv
 import io
 
-from tests.conftest import csv_bytes, upload
+from tests.conftest import DEFAULT_SNAPSHOT, EARLIER, LATER, csv_bytes, upload
 
 NORMAL = "P-1,Normal item,Test,50,20,10,14,0,0,0,16,10,6,7"
 PHANTOM = "P-2,Phantom item,Test,60,60,100,84,0,0,0,76,0,0,7"
@@ -103,8 +103,8 @@ def test_duplicate_product_ids_are_all_rejected(client):
 
 
 def test_older_snapshot_date_rejected(client):
-    upload(client, csv_bytes(NORMAL), snapshot="2026-11-30")
-    res = upload(client, csv_bytes(NORMAL), snapshot="2026-11-01")
+    upload(client, csv_bytes(NORMAL), snapshot=DEFAULT_SNAPSHOT)
+    res = upload(client, csv_bytes(NORMAL), snapshot=EARLIER)
     assert res.status_code == 422
 
 
@@ -160,7 +160,7 @@ def test_unknown_alert_returns_404(client):
 
 def test_old_snapshot_alerts_are_locked(client):
     alert_id = _phantom_alert_id(client)
-    upload(client, csv_bytes(NORMAL), snapshot="2026-12-07")
+    upload(client, csv_bytes(NORMAL), snapshot=LATER)
     assert client.patch(f"/api/alerts/{alert_id}", json={"status": "investigating"}).status_code == 409
 
 
@@ -269,3 +269,11 @@ def test_analyse_rejects_negative_counts(client):
     res = client.post("/api/analyse", json={**COFFEE, "shelf_count": -1})
     assert res.status_code == 422
     assert isinstance(res.json()["detail"], str)
+
+
+def test_future_count_date_is_rejected(client):
+    from datetime import date, timedelta
+
+    res = upload(client, csv_bytes(NORMAL), snapshot=(date.today() + timedelta(days=30)).isoformat())
+    assert res.status_code == 422
+    assert "future" in res.json()["detail"]
