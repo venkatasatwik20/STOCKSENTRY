@@ -12,7 +12,17 @@ type SortKey = "score" | "product_name" | "recorded_stock" | "shelf_count" | "ba
 
 const discrepancy = (i: Item) => i.recorded_stock - i.physical_stock;
 
-export function InventoryTable({ items, caption, showFinding = true }: { items: Item[]; caption: string; showFinding?: boolean }) {
+export function InventoryTable({
+  items,
+  caption,
+  showFinding = true,
+  showStockBar = true,
+}: {
+  items: Item[];
+  caption: string;
+  showFinding?: boolean;
+  showStockBar?: boolean;
+}) {
   const { openItem } = useInventoryData();
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "score", dir: "desc" });
 
@@ -69,9 +79,11 @@ export function InventoryTable({ items, caption, showFinding = true }: { items: 
               <Th k="shelf_count">Shelf</Th>
               <Th k="backroom_count">Backroom</Th>
               <Th k="discrepancy">Discrepancy</Th>
-              <th scope="col" className="w-36 px-3 py-2 font-medium">
-                Stock position
-              </th>
+              {showStockBar && (
+                <th scope="col" className="w-36 whitespace-nowrap px-3 py-2 font-medium">
+                  Stock position
+                </th>
+              )}
               <Th k="score" align="left">Priority</Th>
               <th scope="col" className="px-3 py-2 font-medium">Status</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">
@@ -100,9 +112,11 @@ export function InventoryTable({ items, caption, showFinding = true }: { items: 
                   <td className={`px-3 py-2.5 text-right ${d > 0 ? "font-medium text-critical" : d < 0 ? "text-amber" : "text-ink-faint"}`}>
                     {formatSigned(-d)}
                   </td>
-                  <td className="px-3 py-2.5">
-                    <StockBar item={i} scaleMax={scaleMax} />
-                  </td>
+                  {showStockBar && (
+                    <td className="px-3 py-2.5">
+                      <StockBar item={i} scaleMax={scaleMax} />
+                    </td>
+                  )}
                   <td className="px-3 py-2.5">
                     <PriorityBadge priority={i.priority} score={i.score > 0 ? i.score : undefined} />
                   </td>

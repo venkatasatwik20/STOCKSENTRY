@@ -6,32 +6,57 @@ import { InventoryTable } from "../components/InventoryTable";
 import { FindingTag, PriorityBadge, StatusBadge } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
 import { formatDate, formatMoney, formatNumber } from "../utils/format";
+import { usePersistentState } from "../hooks/usePersistentState";
 
 export function Overview() {
   const { summary, items, runs, settings, loading, error, openItem } = useInventoryData();
   const navigate = useNavigate();
+  // Compact fits the whole overview on one wide screen (store office monitor, projector).
+  const [density, setDensity] = usePersistentState<"comfortable" | "compact">("overview.density", "comfortable");
+  const compact = density === "compact";
   if (loading) return <PageSkeleton />;
   if (error && !summary) return <LoadError message={error} />;
   if (!summary?.has_data) return <EmptyState />;
 
   const currency = settings?.currency ?? "INR";
   const run = summary.run!;
-  const queue = items.filter((i) => i.alert && i.alert.status !== "resolved").slice(0, 6);
+  const queue = items.filter((i) => i.alert && i.alert.status !== "resolved").slice(0, compact ? 3 : 6);
   const flagged = items.filter((i) => i.score > 0);
   const unresolvedHigh = summary.open_high_priority;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className={compact ? "space-y-4" : "space-y-4 sm:space-y-5"}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-ink-soft">
           Snapshot counted <span className="font-medium text-ink">{formatDate(run.snapshot_date)}</span>, from{" "}
           <span className="font-medium text-ink">{run.source_filename.replace(" (synthetic demo)", "")}</span>
+          {compact && items.some((i) => i.product_id.startsWith("SYN-")) && (
+            <span className="ml-3 inline-block border-l-2 border-amber bg-amber-tint px-2 py-0.5 text-sm text-ink">
+              Synthetic demo data, not from a real store
+            </span>
+          )}
         </p>
-        <button type="button" className="btn-primary" onClick={() => navigate("/inventory?import=1")}>
-          Import new count
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="radiogroup" aria-label="Layout density" className="hidden rounded border border-line-strong bg-surface p-0.5 lg:inline-flex">
+            {(["comfortable", "compact"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={density === d}
+                onClick={() => setDensity(d)}
+                className={`min-h-[34px] rounded-sm px-3 text-sm font-medium ${density === d ? "bg-ledger text-white" : "text-ink-soft hover:bg-paper hover:text-ink"}`}
+              >
+                {d === "comfortable" ? "Comfortable" : "Compact"}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-primary" onClick={() => navigate("/inventory?import=1")}>
+            Import new count
+          </button>
+        </div>
       </div>
-      <SyntheticNote filename={run.source_filename} />
+      {!compact && <SyntheticNote filename={run.source_filename} />}
 
       {/* KPI strip: one region, four related numbers */}
       <section aria-label="Key figures" className="panel grid grid-cols-2 lg:grid-cols-4">
@@ -58,8 +83,87 @@ export function Overview() {
         />
       </section>
 
-      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-12">
-        <div className="space-y-4 sm:space-y-5 lg:col-span-7">
+      {compact ? (
+        /* Compact: the whole overview on one wide screen (office monitor, projector) */
+        <>
+          <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Panel title="Priority distribution" >
+          <PriorityChart priorities={summary.priorities} compact={compact} />
+        </Panel>
+
+        <Panel title="Discrepancy trend" description={undefined}>
+          <TrendChart runs={runs} currency={currency} compact={compact} />
+        </Panel>
+
+        <Panel title="Inventory health" >
+          <HealthBreakdown summary={summary} compact={compact} />
+        </Panel>
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-12">
+        <Panel
+          title="Verify first"
+          className="lg:col-span-4"
+          
+         
+          bodyClassName=""
+          actions={
+            <Link to="/alerts" className="link text-sm">
+              All {summary.requiring_verification} alerts
+            </Link>
+          }
+        >
+          {queue.length === 0 ? (
+            <p className="px-5 py-8 text-ink-soft">Every alert in this snapshot is resolved.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {queue.map((i) => (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    onClick={() => openItem(i.id)}
+                    className={`grid w-full gap-x-4 gap-y-1 px-4 text-left ${compact ? "py-2" : "py-3"} hover:bg-paper/70 sm:grid-cols-[1fr_auto] sm:px-5 ${
+                      i.priority === "High" ? "shadow-[inset_3px_0_0_#A8382D]" : ""
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">{i.product_name}</span>
+                        <span className="sku">{i.product_id}</span>
+                      </span>
+                      <span className="mt-0.5 block">
+                        <FindingTag finding={i.finding} />
+                      </span>
+                      {!compact && <span className="mt-1 block text-sm text-ink-soft">{i.recommended_action}</span>}
+                    </span>
+                    <span className="flex items-center gap-3 sm:flex-col sm:items-end">
+                      <PriorityBadge priority={i.priority} score={i.score} />
+                      <StatusBadge status={i.alert!.status} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+
+        <Panel
+          title="Flagged products"
+          
+          bodyClassName=""
+          className="lg:col-span-8"
+          actions={
+            <Link to="/inventory" className="btn-secondary min-h-[36px]">
+              View all {items.length} products
+            </Link>
+          }
+        >
+          <InventoryTable items={flagged.slice(0, 3)} caption="Flagged products, highest priority first" showFinding={false} showStockBar={false} />
+        </Panel>
+          </div>
+        </>
+      ) : (
+        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-12">
+          <div className="space-y-4 sm:space-y-5 lg:col-span-7">
         <Panel
           title="Verify first"
           description="Unresolved alerts, highest priority score first"
@@ -80,7 +184,7 @@ export function Overview() {
                   <button
                     type="button"
                     onClick={() => openItem(i.id)}
-                    className={`grid w-full gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-paper/70 sm:grid-cols-[1fr_auto] sm:px-5 ${
+                    className={`grid w-full gap-x-4 gap-y-1 px-4 text-left ${compact ? "py-2" : "py-3"} hover:bg-paper/70 sm:grid-cols-[1fr_auto] sm:px-5 ${
                       i.priority === "High" ? "shadow-[inset_3px_0_0_#A8382D]" : ""
                     }`}
                   >
@@ -92,7 +196,7 @@ export function Overview() {
                       <span className="mt-0.5 block">
                         <FindingTag finding={i.finding} />
                       </span>
-                      <span className="mt-1 block text-sm text-ink-soft">{i.recommended_action}</span>
+                      {!compact && <span className="mt-1 block text-sm text-ink-soft">{i.recommended_action}</span>}
                     </span>
                     <span className="flex items-center gap-3 sm:flex-col sm:items-end">
                       <PriorityBadge priority={i.priority} score={i.score} />
@@ -106,21 +210,23 @@ export function Overview() {
         </Panel>
 
         <Panel title="Discrepancy trend" description={`Last ${runs.length} weekly snapshots`}>
-          <TrendChart runs={runs} currency={currency} />
+          <TrendChart runs={runs} currency={currency} compact={compact} />
         </Panel>
 
-        </div>
-        <div className="space-y-4 sm:space-y-5 lg:col-span-5">
+          </div>
+          <div className="space-y-4 sm:space-y-5 lg:col-span-5">
         <Panel title="Priority distribution" description="Flagged products by priority level">
-          <PriorityChart priorities={summary.priorities} />
+          <PriorityChart priorities={summary.priorities} compact={compact} />
         </Panel>
 
         <Panel title="Inventory health" description="Every product, by finding">
-          <HealthBreakdown summary={summary} />
+          <HealthBreakdown summary={summary} compact={compact} />
         </Panel>
+          </div>
         </div>
-      </div>
+      )}
 
+      {!compact && (
       <Panel
         title="Flagged products"
         description={`${flagged.length} of ${items.length} products need attention`}
@@ -133,6 +239,7 @@ export function Overview() {
       >
         <InventoryTable items={flagged.slice(0, 10)} caption="Flagged products, highest priority first" />
       </Panel>
+      )}
     </div>
   );
 }

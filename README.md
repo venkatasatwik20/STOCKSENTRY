@@ -233,9 +233,24 @@ STOCKSENTRY/
 └── docs/                        architecture, presentation script, judge Q&A, team plan, slide copy
 ```
 
+## Deploying online (Render, free)
+
+The repository includes a `Dockerfile` that builds the React app and serves it from FastAPI, so the whole product is **one web service with one URL**.
+
+1. Push this repository to GitHub.
+2. Sign in at <https://render.com> with GitHub.
+3. **New → Blueprint**, pick the repository. Render reads `render.yaml` and creates a free Docker web service called `stocksentry`. (Or **New → Web Service**, pick the repo, Runtime **Docker**, Instance type **Free**.)
+4. Wait for the build (about 5 minutes) and open the `https://….onrender.com` link.
+
+Free-plan behaviour to know:
+- The service sleeps after about 15 minutes without visits; the next visit takes about a minute to wake it.
+- SQLite lives on the container's temporary disk. Each restart or redeploy starts again from the synthetic demo data, so uploads and alert changes do not persist. Fine for a demo; use a paid disk or PostgreSQL for real use.
+
+Run the same container locally: `docker build -t stocksentry .` then `docker run -p 8000:8000 stocksentry`, and open <http://localhost:8000>.
+
 ## Known limitations
 
-- Prototype only: no authentication, single store, single shared database.
+- Prototype only: no authentication, single store, single shared database. Anyone with the deployed link can change the demo data.
 - Detection depends on a physical count being uploaded; it does not count stock itself.
 - Thresholds and score weights are reasoned defaults, not calibrated on real store data.
 - Alerts belong to one snapshot; a new upload starts a fresh set of alerts (older alerts stay as history and are read-only).

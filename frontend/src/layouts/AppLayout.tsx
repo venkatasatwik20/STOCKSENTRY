@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, ScanSearch, Search, Settings as SettingsIcon, X } from "lucide-react";
+import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings as SettingsIcon, X } from "lucide-react";
+import { usePersistentState } from "../hooks/usePersistentState";
 import { Logo } from "../components/Common";
 import { ItemDrawer } from "../components/ItemDrawer";
 import { PriorityBadge } from "../components/Badges";
@@ -43,6 +44,8 @@ function useOutsideClose(open: boolean, close: () => void) {
 export function AppLayout() {
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+  // Desktop sidebar can shrink to an icon rail to give tables and charts more room.
+  const [railOnly, setRailOnly] = usePersistentState("nav.collapsed", false);
   const { items, openItem } = useInventoryData();
   const openAlertCount = items.filter((i) => i.alert && i.alert.status !== "resolved").length;
   const title = TITLES[location.pathname] ?? "Page not found";
@@ -64,22 +67,29 @@ export function AppLayout() {
     return () => document.removeEventListener("focusin", onFocus);
   }, []);
 
-  const nav = (
-    <nav aria-label="Main" className="on-dark flex flex-col gap-0.5 px-3">
+  const renderNav = (rail: boolean) => (
+    <nav aria-label="Main" className={`on-dark flex flex-col gap-0.5 ${rail ? "px-2" : "px-3"}`}>
       {NAV.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
           end={to === "/"}
+          title={rail ? label : undefined}
+          aria-label={rail ? (to === "/alerts" && openAlertCount > 0 ? `${label}, ${openAlertCount} open` : label) : undefined}
           className={({ isActive }) =>
-            `flex min-h-[44px] items-center gap-3 rounded px-3 text-base font-medium ${
+            `relative flex min-h-[44px] items-center gap-3 rounded text-base font-medium ${rail ? "justify-center px-0" : "px-3"} ${
               isActive ? "bg-ledger-600 text-white shadow-[inset_3px_0_0_#7FB99A]" : "text-ledger-300 hover:bg-ledger-700 hover:text-white"
             }`
           }
         >
           <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
-          <span className="flex-1">{label}</span>
-          {to === "/alerts" && openAlertCount > 0 && (
+          {!rail && <span className="flex-1">{label}</span>}
+          {rail && to === "/alerts" && openAlertCount > 0 && (
+            <span aria-hidden className="num absolute right-1 top-1 rounded-sm bg-ledger-600 px-1 text-[11px] leading-4 text-white">
+              {openAlertCount}
+            </span>
+          )}
+          {!rail && to === "/alerts" && openAlertCount > 0 && (
             <span className="num rounded-sm bg-ledger-600 px-1.5 text-sm text-white" aria-label={`${openAlertCount} open alerts`}>
               {openAlertCount}
             </span>
@@ -88,9 +98,10 @@ export function AppLayout() {
       ))}
     </nav>
   );
+  const nav = renderNav(false);
 
   return (
-    <div className="min-h-[100dvh] lg:grid lg:grid-cols-[232px_1fr]">
+    <div className={`min-h-[100dvh] lg:grid ${railOnly ? "lg:grid-cols-[64px_1fr]" : "lg:grid-cols-[232px_1fr]"}`}>
       <a href="#main" className="sr-only z-50 bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:left-2 focus:top-2">
         Skip to content
       </a>
@@ -98,11 +109,23 @@ export function AppLayout() {
       {/* Desktop sidebar */}
       <div className="hidden bg-ledger lg:block">
       <aside className="sticky top-0 flex h-[100dvh] flex-col py-5">
-        <div className="mb-6 px-6">
-          <Logo />
+        <div className={`mb-6 ${railOnly ? "flex justify-center" : "px-6"}`}>
+          <Logo compact={railOnly} />
         </div>
-        {nav}
-        <p className="mt-auto px-6 text-sm text-ledger-300">Detect the invisible. Recover the available.</p>
+        {renderNav(railOnly)}
+        <div className={`mt-auto ${railOnly ? "px-2" : "px-3"}`}>
+          {!railOnly && <p className="mb-3 px-3 text-sm text-ledger-300">Detect the invisible. Recover the available.</p>}
+          <button
+            type="button"
+            onClick={() => setRailOnly((v) => !v)}
+            className={`on-dark flex min-h-[40px] w-full items-center gap-3 rounded text-sm text-ledger-300 hover:bg-ledger-700 hover:text-white ${railOnly ? "justify-center" : "px-3"}`}
+            aria-label={railOnly ? "Expand menu" : "Collapse menu"}
+            title={railOnly ? "Expand menu" : undefined}
+          >
+            {railOnly ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden /> : <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden />}
+            {!railOnly && "Collapse menu"}
+          </button>
+        </div>
       </aside>
       </div>
 

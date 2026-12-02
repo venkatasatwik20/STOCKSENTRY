@@ -30,13 +30,13 @@ function TooltipBox({ title, rows }: { title: string; rows: [string, string, str
 // Discrepancy trend across snapshots
 // ---------------------------------------------------------------------------
 type TrendMetric = "flagged" | "units" | "value";
-const METRICS: { key: TrendMetric; label: string }[] = [
-  { key: "flagged", label: "Products flagged" },
-  { key: "units", label: "Units not located" },
-  { key: "value", label: "Value at risk" },
+const METRICS: { key: TrendMetric; label: string; short: string }[] = [
+  { key: "flagged", label: "Products flagged", short: "Flagged" },
+  { key: "units", label: "Units not located", short: "Units" },
+  { key: "value", label: "Value at risk", short: "Value" },
 ];
 
-export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }) {
+export function TrendChart({ runs, currency, compact = false }: { runs: Run[]; currency: string; compact?: boolean }) {
   const [metric, setMetric] = useState<TrendMetric>("flagged");
   const [showTable, setShowTable] = useState(false);
   const data = runs.map((r) => ({
@@ -50,7 +50,7 @@ export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "mb-1" : "mb-3"}`}>
         <div role="radiogroup" aria-label="Trend measure" className="inline-flex rounded border border-line-strong p-0.5">
           {METRICS.map((m) => (
             <button
@@ -59,11 +59,11 @@ export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }
               role="radio"
               aria-checked={metric === m.key}
               onClick={() => setMetric(m.key)}
-              className={`min-h-[36px] rounded-sm px-3 text-sm font-medium ${
+              className={`rounded-sm px-3 text-sm font-medium ${compact ? "min-h-[30px]" : "min-h-[36px]"} ${
                 metric === m.key ? "bg-ledger text-white" : "text-ink-soft hover:bg-paper hover:text-ink"
               }`}
             >
-              {m.label}
+              {compact ? m.short : m.label}
             </button>
           ))}
         </div>
@@ -103,7 +103,7 @@ export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }
         </table>
       ) : (
         <>
-          <div className="h-56" role="img" aria-label={`${METRICS.find((m) => m.key === metric)!.label} per weekly snapshot`}>
+          <div className={compact ? "h-[132px]" : "h-56"} role="img" aria-label={`${METRICS.find((m) => m.key === metric)!.label} per weekly snapshot`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }} barCategoryGap="28%">
                 <CartesianGrid vertical={false} stroke="#E6E8E3" />
@@ -167,11 +167,11 @@ export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }
             </ResponsiveContainer>
           </div>
           {metric === "flagged" && (
-            <ul className="mt-2 flex gap-4 text-sm text-ink-soft" aria-label="Legend">
+            <ul className={`mt-2 flex text-sm text-ink-soft ${compact ? "gap-3" : "gap-4"}`} aria-label="Legend">
               {(["High", "Medium", "Low"] as const).map((k) => (
                 <li key={k} className="flex items-center gap-1.5">
                   <span aria-hidden className="h-3 w-3 rounded-sm" style={{ background: PRIORITY_COLORS[k] }} />
-                  {k} priority
+                  {compact ? k : `${k} priority`}
                 </li>
               ))}
             </ul>
@@ -185,13 +185,13 @@ export function TrendChart({ runs, currency }: { runs: Run[]; currency: string }
 // ---------------------------------------------------------------------------
 // Priority distribution (click a bar to open the filtered alert list)
 // ---------------------------------------------------------------------------
-export function PriorityChart({ priorities }: { priorities: CountBucket[] }) {
+export function PriorityChart({ priorities, compact = false }: { priorities: CountBucket[]; compact?: boolean }) {
   const navigate = useNavigate();
   const data = priorities.map((p) => ({ ...p, fill: PRIORITY_COLORS[p.key as "High" | "Medium" | "Low"] }));
   const total = data.reduce((s, d) => s + d.count, 0);
   return (
     <div>
-      <div className="h-40">
+      <div className={compact ? "h-28" : "h-40"}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 0, right: 36, left: 0, bottom: 0 }} barCategoryGap="22%">
             <XAxis type="number" hide allowDecimals={false} />
@@ -230,44 +230,50 @@ export function PriorityChart({ priorities }: { priorities: CountBucket[] }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-ink-faint">{total} products ranked for verification.</p>
+      {!compact && <p className="mt-2 text-sm text-ink-faint">{total} products ranked for verification.</p>}
     </div>
   );
 }
 
+// Shorter names for the compact one-screen layout (the colour key is unchanged).
+const SHORT_FINDING: Record<string, string> = {
+  phantom_stock_out: "Phantom (suspected)",
+  replenish_shelf: "Replenish shelf",
+};
+
 // ---------------------------------------------------------------------------
 // Inventory health: what kind of problem each product has
 // ---------------------------------------------------------------------------
-export function HealthBreakdown({ summary }: { summary: Summary }) {
+export function HealthBreakdown({ summary, compact = false }: { summary: Summary; compact?: boolean }) {
   const navigate = useNavigate();
   const total = summary.total_products || 1;
   const rows = summary.findings.filter((f) => f.count > 0);
   return (
-    <div className="space-y-4">
+    <div className={compact ? "space-y-3" : "space-y-4"}>
       <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-sm" aria-hidden>
         {rows.map((f) => (
           <div key={f.key} style={{ width: `${(f.count / total) * 100}%`, background: FINDING_COLORS[f.key as Finding] }} />
         ))}
       </div>
-      <ul className="divide-y divide-line">
+      <ul className={compact ? "grid grid-cols-2 gap-x-3" : "divide-y divide-line"}>
         {rows.map((f) => (
           <li key={f.key}>
             <button
               type="button"
               onClick={() => navigate(`/inventory?finding=${f.key}`)}
-              className="flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left hover:bg-paper/70"
+              className={`flex w-full items-center text-left hover:bg-paper/70 ${compact ? "min-h-[24px] gap-2 py-0" : "min-h-[44px] gap-3 py-1.5"}`}
             >
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: FINDING_COLORS[f.key as Finding] }} />
               <span className="min-w-0 flex-1">
-                <span className="block font-medium text-ink">{f.label}</span>
-                <span className="block text-sm text-ink-faint">{FINDING_HELP[f.key as Finding]}</span>
+                <span className={`block font-medium text-ink ${compact ? "whitespace-nowrap text-sm" : ""}`}>{compact ? (SHORT_FINDING[f.key] ?? f.label) : f.label}</span>
+                {!compact && <span className="block text-sm text-ink-faint">{FINDING_HELP[f.key as Finding]}</span>}
               </span>
-              <span className="num w-10 text-right font-semibold">{f.count}</span>
+              <span className={`num text-right font-semibold ${compact ? "w-6 text-sm" : "w-10"}`}>{f.count}</span>
             </button>
           </li>
         ))}
       </ul>
-      <dl className="grid grid-cols-3 gap-2 border-t border-line pt-3 text-sm">
+      <dl className={`grid grid-cols-3 gap-2 border-t border-line text-sm ${compact ? "pt-2" : "pt-3"}`}>
         <div>
           <dt className="text-ink-faint">System record</dt>
           <dd className="num text-md font-semibold">{formatNumber(summary.recorded_total)}</dd>
@@ -281,7 +287,7 @@ export function HealthBreakdown({ summary }: { summary: Summary }) {
           <dd className="num text-md font-semibold">{formatNumber(summary.physical_total)}</dd>
         </div>
       </dl>
-      <p className="text-sm text-ink-faint">Total units across all products in this snapshot.</p>
+      {!compact && <p className="text-sm text-ink-faint">Total units across all products in this snapshot.</p>}
     </div>
   );
 }
