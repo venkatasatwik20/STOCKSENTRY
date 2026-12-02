@@ -21,7 +21,7 @@ It then classifies each product (phantom, replenish from backroom, record error,
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Lucide icons, React Router, GSAP and Lenis (landing page motion) |
 | Backend | Python 3.11+, FastAPI, SQLAlchemy 2, Pydantic 2, Pandas |
 | Database | SQLite (single file, created automatically) |
-| Tests | Pytest (40 backend tests) |
+| Tests | Pytest (145 backend tests, incl. 80 security tests), Vitest + React Testing Library (17 frontend tests) |
 
 No paid APIs, no cloud services, no sign-in.
 
@@ -30,7 +30,7 @@ No paid APIs, no cloud services, no sign-in.
 ## Prerequisites
 
 - **Python 3.11 or newer** (`python --version`)
-- **Node.js 18 or newer** with npm (`node --version`)
+- **Node.js 20.19 or newer** with npm (`node --version`). Vite 7 needs it.
 - Git (optional)
 
 ---
@@ -51,7 +51,7 @@ uvicorn app.main:app --reload --port 8000
 
 On first start the database file `backend/stocksentry.db` is created and the synthetic demo data (four weekly snapshots) is loaded automatically. Check it is running: <http://localhost:8000/api/health> should return `{"status":"ok"}`. Interactive API docs: <http://localhost:8000/docs>.
 
-To start with an empty database instead, set `STOCKSENTRY_SEED_DEMO=false` before starting.
+To start with an empty database instead, set `STOCKSENTRY_SEED_DEMO=false` before starting. On a public deployment you can switch off the reset and clear buttons with `STOCKSENTRY_DEMO_CONTROLS=false`.
 
 ## 2. Frontend setup
 
@@ -164,12 +164,15 @@ High ≥ 70, Medium ≥ 40, Low > 0 (editable in Settings). The score is a **ran
 
 ```bash
 cd backend
-pytest -q
+pytest -q          # 145 backend tests (80 of them security tests)
+
+cd ../frontend
+npm test           # 17 frontend tests (Vitest + React Testing Library)
 ```
 
-40 tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
+The backend tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
 
-Frontend checks: `npm run typecheck` and `npm run build`.
+Frontend checks: `npm test`, `npm run typecheck` and `npm run build`. A full audit report is in `docs/AUDIT_REPORT.md`, and the security audit is in `docs/SECURITY_REPORT.md`.
 
 To test the detection engine by hand, open **Detection Centre → Labelled test scenarios**: each TS row shows the finding it was designed for and whether the engine produced it.
 
@@ -251,9 +254,33 @@ Free-plan behaviour to know:
 
 Run the same container locally: `docker build -t stocksentry .` then `docker run -p 8000:8000 stocksentry`, and open <http://localhost:8000>.
 
+## Security
+
+STOCKSENTRY has no sign-in by design. What protects it (details and test evidence in `docs/SECURITY_REPORT.md`):
+
+- Security headers on every response: Content-Security-Policy (no inline scripts, no framing), `nosniff`, Referrer-Policy, Permissions-Policy, HSTS in production.
+- Per-visitor rate limits (HTTP 429): uploads 10/min, exports 30/min, settings and data resets 20/min, landing demo 120/min, other API reads 600/min.
+- Size limits enforced while the body streams in: 2 MB per CSV, 64 KB for JSON requests.
+- Strict validation of CSV files and JSON bodies (types, ranges, text length, control characters, unknown fields refused).
+- Exported CSVs neutralise spreadsheet formulas (`=`, `+`, `-`, `@`).
+- The web server never serves dot-files, databases, logs, source maps or source code.
+- Configuration is validated at start-up; production mode turns off `/docs`, refuses `*` and non-https CORS origins, and the Docker image runs as a non-root user.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `STOCKSENTRY_ENV` | `development` | `production` adds HSTS, hides `/docs`, requires https CORS origins (the Docker image sets this) |
+| `STOCKSENTRY_DB_URL` | `backend/stocksentry.db` | SQLite file (must start with `sqlite:///`) |
+| `STOCKSENTRY_SEED_DEMO` | `true` | Load synthetic demo data into an empty database |
+| `STOCKSENTRY_DEMO_CONTROLS` | `true` | Allow "Restore demo data" and "Clear data"; set `false` on a public site |
+| `STOCKSENTRY_CORS_ORIGINS` | Vite dev ports (none in production) | Other sites allowed to call the API; never `*` |
+| `STOCKSENTRY_RATE_LIMIT` | `true` | Request limits per visitor |
+| `STOCKSENTRY_API_DOCS` | on in development | Interactive API docs at `/docs` |
+
+There are no API keys or passwords anywhere in the project. Set variables in your shell or on the host (Render → Environment); the app does not read a `.env` file itself.
+
 ## Known limitations
 
-- Prototype only: no authentication, single store, single shared database. Anyone with the deployed link can change the demo data.
+- Prototype only: no authentication by design, single store, single shared database. Anyone with the deployed link can upload, change alert statuses and (unless `STOCKSENTRY_DEMO_CONTROLS=false`) reset the demo data. Rate limits slow abuse but do not prevent it.
 - Detection depends on a physical count being uploaded; it does not count stock itself.
 - Thresholds and score weights are reasoned defaults, not calibrated on real store data.
 - Alerts belong to one snapshot; a new upload starts a fresh set of alerts (older alerts stay as history and are read-only).

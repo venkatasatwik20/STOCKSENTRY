@@ -5,7 +5,19 @@ Keep these in sync with frontend/src/types/index.ts.
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# Control characters (except tab and newline) have no place in inventory text and
+# can break logs, terminals and spreadsheets.
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def reject_control_chars(value: str) -> str:
+    if CONTROL_CHARS.search(value):
+        raise ValueError("must not contain control characters")
+    return value
 
 AlertStatus = Literal["open", "investigating", "resolved"]
 Resolution = Literal["stock_found", "record_corrected", "confirmed_loss", "false_alarm"]
@@ -64,6 +76,8 @@ class ItemOut(BaseModel):
 
 
 class AlertUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are a malformed request
+
     status: AlertStatus
     resolution: Resolution | None = None
     note: str = Field(default="", max_length=1000)
@@ -71,7 +85,7 @@ class AlertUpdate(BaseModel):
     @field_validator("note")
     @classmethod
     def strip_note(cls, v: str) -> str:
-        return v.strip()
+        return reject_control_chars(v.strip())
 
 
 class RunOut(BaseModel):
@@ -138,14 +152,19 @@ class SettingsOut(BaseModel):
 
 
 class SettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields are a malformed request
+
     tolerance_units: int = Field(ge=0, le=1000)
     high_threshold: int = Field(ge=1, le=100)
     medium_threshold: int = Field(ge=1, le=100)
-    currency: str = Field(min_length=1, max_length=5)
+    # A short symbol or code such as ₹, $, INR. Markup characters are refused outright.
+    currency: str = Field(min_length=1, max_length=5, pattern=r"^[^<>&\"'`\x00-\x1f\x7f]+$")
 
 
 class AnalyseRequest(BaseModel):
     """One product row, analysed without saving (used by the landing-page demo)."""
+
+    model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(default="DEMO-1", min_length=1, max_length=64)
     product_name: str = Field(default="Demo product", min_length=1, max_length=255)
@@ -160,6 +179,11 @@ class AnalyseRequest(BaseModel):
     shelf_count: int = Field(ge=0, le=1_000_000)
     backroom_count: int = Field(ge=0, le=1_000_000)
     period_days: int = Field(default=7, ge=1, le=366)
+
+    @field_validator("product_id", "product_name")
+    @classmethod
+    def no_control_chars(cls, v: str) -> str:
+        return reject_control_chars(v)
 
 
 class AnalyseResult(BaseModel):

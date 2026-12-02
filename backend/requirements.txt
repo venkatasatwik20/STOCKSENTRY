@@ -1,8 +1,10 @@
-fastapi==0.115.6
-uvicorn[standard]==0.32.1
-sqlalchemy==2.0.36
-pandas==2.2.3
-pydantic==2.10.3
-python-multipart==0.0.19
-pytest==8.3.4
+# Versions checked with pip-audit (no known vulnerabilities at the time of the audit).
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.0.45
+pandas==2.3.3
+pydantic==2.14.4
+python-multipart==0.0.34
+# testing
+pytest==9.2.0
 httpx==0.28.1

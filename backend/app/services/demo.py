@@ -18,26 +18,36 @@ INVALID_SAMPLE_FILE = BACKEND_DIR / "sample_data" / "invalid_inventory.csv"
 LATEST_SNAPSHOT = date(2026, 11, 30)
 
 
-def clear_all(db: Session) -> None:
+def clear_all(db: Session, commit: bool = True) -> None:
     db.execute(delete(Alert))
     db.execute(delete(InventoryItem))
     db.execute(delete(AnalysisRun))
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def load_demo(db: Session) -> int:
-    """Replace all data with the synthetic history + latest snapshot. Returns run count."""
-    clear_all(db)
+    """Replace all data with the synthetic history + latest snapshot. Returns run count.
+
+    One transaction: if anything fails part-way, the previous data is kept untouched.
+    """
     files = HISTORY_FILES + [SAMPLE_FILE]
-    for offset, path in enumerate(files):
-        snapshot = LATEST_SNAPSHOT - timedelta(weeks=len(files) - 1 - offset)
-        parsed = parse_inventory_csv(path.read_bytes())
-        create_run(
-            db,
-            parsed.rows,
-            filename=f"{path.name} (synthetic demo)",
-            snapshot_date=snapshot,
-            rows_received=parsed.rows_received,
-            rows_rejected=len({e.row for e in parsed.errors}),
-        )
+    try:
+        clear_all(db, commit=False)
+        for offset, path in enumerate(files):
+            snapshot = LATEST_SNAPSHOT - timedelta(weeks=len(files) - 1 - offset)
+            parsed = parse_inventory_csv(path.read_bytes())
+            create_run(
+                db,
+                parsed.rows,
+                filename=f"{path.name} (synthetic demo)",
+                snapshot_date=snapshot,
+                rows_received=parsed.rows_received,
+                rows_rejected=len({e.row for e in parsed.errors}),
+                commit=False,
+            )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return len(files)

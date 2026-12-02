@@ -6,5 +6,11 @@ services:
     plan: free
     healthCheckPath: /api/health
     envVars:
+      - key: STOCKSENTRY_ENV
+        value: production
       - key: STOCKSENTRY_SEED_DEMO
+        value: "true"
+      # Lets anyone with the link restore or clear the demo data (there is no sign-in).
+      # Set to "false" once you no longer need the Settings page buttons.
+      - key: STOCKSENTRY_DEMO_CONTROLS
         value: "true"

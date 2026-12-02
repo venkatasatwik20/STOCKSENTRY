@@ -22,7 +22,7 @@ export function TechSection() {
               Built on an open, inspectable stack
             </h2>
             <p className="mt-4 max-w-prose text-md leading-relaxed text-ink-soft">
-              No paid services and no black boxes. The detection rules are plain Python, covered by 40 automated tests, and
+              No paid services and no black boxes. The detection rules are plain Python, covered by 65 automated backend tests and 14 frontend tests, and
               the full source is public.
             </p>
             <dl className="mt-8 space-y-4 border-t border-line pt-6">

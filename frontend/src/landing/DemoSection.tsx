@@ -7,6 +7,7 @@ import type { AnalyseInput, AnalyseResult } from "../types";
 import { FindingTag, PriorityBadge } from "../components/Badges";
 import { StockBar, StockBarLegend } from "../components/StockBar";
 import { formatMoney } from "../utils/format";
+import { useInventoryData } from "../hooks/useInventoryData";
 import { gsap, prefersReducedMotion } from "./motion";
 import { Reveal } from "./Reveal";
 
@@ -50,6 +51,7 @@ const TXN_FIELDS: { key: keyof AnalyseInput; label: string }[] = [
 ];
 
 export function DemoSection({ standalone = false }: { standalone?: boolean }) {
+  const { settings } = useInventoryData();
   const [scenario, setScenario] = useState<ScenarioKey>("coffee");
   const [row, setRow] = useState<AnalyseInput>(SCENARIOS.coffee.row);
   const [result, setResult] = useState<AnalyseResult | null>(null);
@@ -235,7 +237,7 @@ export function DemoSection({ standalone = false }: { standalone?: boolean }) {
                     on={r.unaccounted_units > 0}
                     text={
                       r.unaccounted_units > 0
-                        ? `Still to reconcile: ${r.unaccounted_units} units on record not located (${formatMoney(r.value_at_risk)})`
+                        ? `Still to reconcile: ${r.unaccounted_units} units on record not located (${formatMoney(r.value_at_risk, settings?.currency)})`
                         : "No units left to reconcile"
                     }
                   />

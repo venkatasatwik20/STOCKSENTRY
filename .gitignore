@@ -4,14 +4,33 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
-backend/stocksentry.db
+
+# Databases, backups and logs (never commit inventory data)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.bak
+*.log
+backend/backups/
 
 # Node
 frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
 
-# Environment
+# Environment and secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+
+# Archives
+*.zip

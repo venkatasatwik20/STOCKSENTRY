@@ -15,16 +15,40 @@ export function ItemDrawer() {
   const { selectedItemId, itemById, closeItem } = useInventoryData();
   const item = selectedItemId !== null ? itemById(selectedItemId) : undefined;
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (selectedItemId === null) return;
     returnFocus.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeItem();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // the page behind the panel should not scroll
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeItem();
+        return;
+      }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      // Keep keyboard focus inside the dialog.
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
       returnFocus.current?.focus?.();
     };
   }, [selectedItemId, closeItem]);
@@ -34,6 +58,8 @@ export function ItemDrawer() {
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-ledger/30" onClick={closeItem}>
       <aside
+        ref={panelRef}
+        data-lenis-prevent
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"

@@ -9,7 +9,7 @@ Setting       simple key/value store for detection thresholds.
 """
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -36,6 +36,9 @@ class AnalysisRun(Base):
 
 class InventoryItem(Base):
     __tablename__ = "inventory_items"
+    # One row per product per snapshot. The importer already rejects duplicates;
+    # this makes the database enforce it too.
+    __table_args__ = (Index("ux_items_run_product", "run_id", "product_id", unique=True),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     run_id: Mapped[int] = mapped_column(ForeignKey("analysis_runs.id", ondelete="CASCADE"), index=True)

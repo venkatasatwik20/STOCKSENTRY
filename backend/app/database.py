@@ -4,15 +4,15 @@ The database path can be overridden with the STOCKSENTRY_DB_URL environment
 variable (the test-suite uses this to work on a throwaway database).
 """
 import os
+import stat
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DB_URL = f"sqlite:///{BACKEND_DIR / 'stocksentry.db'}"
+from app.config import settings
 
-DATABASE_URL = os.getenv("STOCKSENTRY_DB_URL", DEFAULT_DB_URL)
+DATABASE_URL = settings.db_url
 
 engine = create_engine(
     DATABASE_URL,
@@ -47,7 +47,36 @@ def get_db():
 
 
 def init_db() -> None:
-    """Create all tables if they do not exist yet."""
+    """Create missing tables, and add indexes introduced after a database was created.
+
+    Non-destructive: existing rows are never changed or removed.
+    """
+    import logging
+
+    from sqlalchemy import text
+
     from app import models  # noqa: F401  (registers the models on Base)
 
     Base.metadata.create_all(bind=engine)
+    _restrict_file_permissions()
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_items_run_product ON inventory_items (run_id, product_id)"))
+    except Exception:  # an older database that already holds duplicates: keep working, just warn
+        logging.getLogger("stocksentry").warning("Could not add the one-row-per-product index; existing data has duplicates.")
+
+
+def _restrict_file_permissions() -> None:
+    """Make the SQLite file readable and writable by the server's own user only.
+
+    No effect on Windows, whose permissions work differently.
+    """
+    path = DATABASE_URL.removeprefix("sqlite:///")
+    if os.name != "posix" or path in ("", ":memory:"):
+        return
+    for candidate in (Path(path), Path(path + "-journal"), Path(path + "-wal")):
+        try:
+            if candidate.exists():
+                candidate.chmod(stat.S_IRUSR | stat.S_IWUSR)
+        except OSError:
+            pass  # e.g. a read-only mount: keep running

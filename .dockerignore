@@ -3,6 +3,12 @@
 **/__pycache__
 **/.pytest_cache
 **/.venv
-backend/stocksentry.db
+**/*.db
+**/*.db-journal
+**/*.sqlite*
+**/*.log
+**/.env
+**/.env.*
+.git
 docs
 *.zip

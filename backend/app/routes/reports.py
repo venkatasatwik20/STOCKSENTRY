@@ -2,7 +2,9 @@
 import csv
 import io
 import json
+import re
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -22,11 +24,28 @@ DISCREPANCY_COLUMNS = [
 ]
 
 
+FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
+PLAIN_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?")
+
+
+def _safe_cell(value):
+    """Stop spreadsheet apps from running text such as =HYPERLINK(...) as a formula.
+
+    Text that starts with a formula character gets a leading apostrophe, the
+    standard CSV-injection defence. Real numbers (including negatives) are kept.
+    """
+    if not isinstance(value, str) or not value.startswith(FORMULA_TRIGGERS):
+        return value
+    if PLAIN_NUMBER.fullmatch(value):  # e.g. "-12" or "-3.50": a real number, keep it
+        return value
+    return "'" + value
+
+
 def _csv_response(rows: list[list], header: list[str], filename: str) -> StreamingResponse:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(header)
-    writer.writerows(rows)
+    writer.writerows([[_safe_cell(c) for c in row] for row in rows])
     return StreamingResponse(
         iter([buffer.getvalue()]),
         media_type="text/csv",
@@ -36,8 +55,8 @@ def _csv_response(rows: list[list], header: list[str], filename: str) -> Streami
 
 @router.get("/discrepancies.csv")
 def export_discrepancies(
-    priority: list[str] = Query(default=[]),
-    status: list[str] = Query(default=[]),
+    priority: list[Literal["High", "Medium", "Low", "None"]] = Query(default=[], max_length=4),
+    status: list[Literal["open", "investigating", "resolved", "none"]] = Query(default=[], max_length=4),
     include_all: bool = False,
     db: Session = Depends(get_db),
 ):

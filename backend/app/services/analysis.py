@@ -122,6 +122,7 @@ def create_run(
     snapshot_date: date,
     rows_received: int,
     rows_rejected: int,
+    commit: bool = True,
 ) -> AnalysisRun:
     settings = get_detection_settings(db)
     run = AnalysisRun(
@@ -155,7 +156,10 @@ def create_run(
         db.add(item)
         if needs_alert:
             item.alert = Alert(status="open", note="")
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     db.refresh(run)
     return run
 

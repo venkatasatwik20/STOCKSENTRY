@@ -5,7 +5,11 @@ import react from "@vitejs/plugin-react";
 // so no CORS setup or hard-coded backend URL is needed in the browser code.
 export default defineConfig({
   plugins: [react()],
+  // Only variables starting with VITE_ ever reach browser code; keep secrets out of them.
+  envPrefix: "VITE_",
   build: {
+    // No source maps in the public build.
+    sourcemap: false,
     rollupOptions: {
       output: {
         // Keep the charting library in its own cacheable file.

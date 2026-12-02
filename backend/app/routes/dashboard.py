@@ -1,7 +1,11 @@
 """Dashboard aggregates, run history, settings and demo-data controls."""
+import logging
+import os
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.config import env_bool
 from app.database import get_db
 from app.detection import FLAG_LABELS, analyse
 from app.reconciliation import InventoryInput
@@ -10,6 +14,7 @@ from app.services.analysis import all_runs, get_detection_settings, get_settings
 from app.services.demo import clear_all, load_demo
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
+audit = logging.getLogger("stocksentry.audit")
 
 
 @router.get("/summary", response_model=SummaryOut)
@@ -71,17 +76,30 @@ def write_settings(body: SettingsUpdate, db: Session = Depends(get_db)):
     if body.medium_threshold >= body.high_threshold:
         raise HTTPException(status_code=422, detail="The Medium threshold must be lower than the High threshold.")
     save_settings(db, {k: str(v) for k, v in body.model_dump().items()})
+    audit.info("Detection settings changed: %s", body.model_dump())
     rerun_current(db)  # keep stored scores consistent with the new thresholds
     return read_settings(db)
 
 
+def _require_demo_controls() -> None:
+    """Reset and clear wipe every snapshot. A public deployment can turn them off
+    with STOCKSENTRY_DEMO_CONTROLS=false (there is no sign-in in this prototype)."""
+    # Read at request time so an operator can switch it off without a code change.
+    if not env_bool(os.environ, "STOCKSENTRY_DEMO_CONTROLS", True):
+        raise HTTPException(status_code=403, detail="Resetting or clearing data is turned off on this server.")
+
+
 @router.post("/demo/reset", response_model=MessageOut)
 def reset_demo(db: Session = Depends(get_db)):
+    _require_demo_controls()
     count = load_demo(db)
+    audit.info("All data replaced with the synthetic demo (%s snapshots)", count)
     return {"message": f"Synthetic demo data loaded ({count} weekly snapshots)."}
 
 
 @router.post("/demo/clear", response_model=MessageOut)
 def clear_data(db: Session = Depends(get_db)):
+    _require_demo_controls()
     clear_all(db)
+    audit.info("All inventory data cleared")
     return {"message": "All inventory data cleared."}

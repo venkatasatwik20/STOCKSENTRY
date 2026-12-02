@@ -80,4 +80,4 @@ In a real browser (Chrome) at 1440, 1024 and 390px:
 - Every call-to-action and footer link reaches the right page.
 - The demo returns the engine's result for each scenario and for edited values.
 - Tab order follows the visual order, with visible focus.
-- The dashboard's own end-to-end test still passes, and all 40 backend tests pass.
+- The dashboard's own end-to-end test still passes, and all 65 backend tests pass.
