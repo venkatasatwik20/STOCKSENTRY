@@ -1,6 +1,8 @@
-// Product table. A real <table> on wide screens, stacked rows on phones,
-// so nothing scrolls sideways on a 390px screen.
-import { useMemo, useState } from "react";
+// Product table. Picks its layout from the width of its own container (not the
+// screen), so it fits wherever it is placed: full table when there is room, the
+// same table without the stock-position column when space is tighter, and
+// stacked rows in narrow spaces. Nothing can spill outside the panel.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import type { Item } from "../types";
@@ -11,6 +13,28 @@ import { StockBar } from "./StockBar";
 type SortKey = "score" | "product_name" | "recorded_stock" | "shelf_count" | "backroom_count" | "discrepancy";
 
 const discrepancy = (i: Item) => i.recorded_stock - i.physical_stock;
+
+// Minimum container widths (px) each layout needs; measured in the browser with a
+// little headroom. Below TABLE_MIN the stacked layout is used.
+const TABLE_WITH_BAR_MIN = 1000;
+const TABLE_MIN = 840;
+
+type Layout = "table-bar" | "table" | "stacked";
+
+function useContainerLayout(allowBar: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number>(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const layout: Layout = allowBar && width >= TABLE_WITH_BAR_MIN ? "table-bar" : width >= TABLE_MIN ? "table" : "stacked";
+  return { ref, layout, width };
+}
 
 export function InventoryTable({
   items,
@@ -24,6 +48,8 @@ export function InventoryTable({
   showStockBar?: boolean;
 }) {
   const { openItem } = useInventoryData();
+  const { ref: boxRef, layout, width } = useContainerLayout(showStockBar);
+  const barColumn = layout === "table-bar";
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "score", dir: "desc" });
 
   const sorted = useMemo(() => {
@@ -67,9 +93,10 @@ export function InventoryTable({
   }
 
   return (
-    <>
+    <div ref={boxRef} className="w-full min-w-0">
       {/* Wide screens */}
-      <div className="hidden xl:block">
+      {layout !== "stacked" && (
+      <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">{caption}</caption>
           <thead className="border-b border-line bg-paper/60 text-sm text-ink-soft">
@@ -79,7 +106,7 @@ export function InventoryTable({
               <Th k="shelf_count">Shelf</Th>
               <Th k="backroom_count">Backroom</Th>
               <Th k="discrepancy">Discrepancy</Th>
-              {showStockBar && (
+              {barColumn && (
                 <th scope="col" className="w-36 whitespace-nowrap px-3 py-2 font-medium">
                   Stock position
                 </th>
@@ -112,7 +139,7 @@ export function InventoryTable({
                   <td className={`px-3 py-2.5 text-right ${d > 0 ? "font-medium text-critical" : d < 0 ? "text-amber" : "text-ink-faint"}`}>
                     {formatSigned(-d)}
                   </td>
-                  {showStockBar && (
+                  {barColumn && (
                     <td className="px-3 py-2.5">
                       <StockBar item={i} scaleMax={scaleMax} />
                     </td>
@@ -135,9 +162,14 @@ export function InventoryTable({
           </tbody>
         </table>
       </div>
+      )}
 
-      {/* Phones and tablets */}
-      <ul className="grid divide-y divide-line md:grid-cols-2 md:divide-y-0 xl:hidden [&>li]:border-line md:[&>li]:border-b md:[&>li:nth-child(odd)]:border-r" aria-label={caption}>
+      {/* Narrow containers: stacked rows */}
+      {layout === "stacked" && (
+      <ul
+        className={`grid divide-y divide-line ${width >= 640 ? "grid-cols-2 divide-y-0 [&>li:nth-child(odd)]:border-r [&>li]:border-b [&>li]:border-line" : ""}`}
+        aria-label={caption}
+      >
         {sorted.map((i) => {
           const d = discrepancy(i);
           return (
@@ -177,7 +209,8 @@ export function InventoryTable({
           );
         })}
       </ul>
-    </>
+      )}
+    </div>
   );
 }
 

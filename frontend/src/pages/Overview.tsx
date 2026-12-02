@@ -86,7 +86,7 @@ export function Overview() {
       {compact ? (
         /* Compact: the whole overview on one wide screen (office monitor, projector) */
         <>
-          <div className="grid items-start gap-4 lg:grid-cols-3">
+          <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Panel title="Priority distribution" >
           <PriorityChart priorities={summary.priorities} compact={compact} />
         </Panel>
@@ -95,7 +95,7 @@ export function Overview() {
           <TrendChart runs={runs} currency={currency} compact={compact} />
         </Panel>
 
-        <Panel title="Inventory health" >
+        <Panel title="Inventory health"  className="lg:col-span-2 xl:col-span-1">
           <HealthBreakdown summary={summary} compact={compact} />
         </Panel>
           </div>

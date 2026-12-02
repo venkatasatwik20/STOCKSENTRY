@@ -264,8 +264,8 @@ export function HealthBreakdown({ summary, compact = false }: { summary: Summary
               className={`flex w-full items-center text-left hover:bg-paper/70 ${compact ? "min-h-[24px] gap-2 py-0" : "min-h-[44px] gap-3 py-1.5"}`}
             >
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: FINDING_COLORS[f.key as Finding] }} />
-              <span className="min-w-0 flex-1">
-                <span className={`block font-medium text-ink ${compact ? "whitespace-nowrap text-sm" : ""}`}>{compact ? (SHORT_FINDING[f.key] ?? f.label) : f.label}</span>
+              <span className="min-w-0 flex-1 break-words">
+                <span className={`block font-medium text-ink ${compact ? "text-sm" : ""}`}>{compact ? (SHORT_FINDING[f.key] ?? f.label) : f.label}</span>
                 {!compact && <span className="block text-sm text-ink-faint">{FINDING_HELP[f.key as Finding]}</span>}
               </span>
               <span className={`num text-right font-semibold ${compact ? "w-6 text-sm" : "w-10"}`}>{f.count}</span>
