@@ -39,14 +39,14 @@ export const FINDING_HELP: Record<Finding, string> = {
 //   critical: stock may be physically missing    warning: records disagree
 //   action:   stock exists, move it               neutral / healthy
 export const FINDING_COLORS: Record<Finding, string> = {
-  phantom_stock_out: "#A8382D",
-  unaccounted_stock: "#A8382D",
+  phantom_stock_out: "#A94740",
+  unaccounted_stock: "#A94740",
   record_error: "#9A5F0E",
   ledger_anomaly: "#9A5F0E",
   replenish_shelf: "#35607F",
   low_shelf: "#35607F",
   true_stock_out: "#6E7872",
-  healthy: "#2E6A4F",
+  healthy: "#28634E",
 };
 
 // Priority is ordinal, so it uses one warm ramp, darkest = most urgent.

@@ -183,7 +183,7 @@ export function UploadPanel({ onClose }: { onClose?: () => void }) {
             <button type="button" className="btn-primary" onClick={() => navigate("/alerts")}>
               Review alerts
             </button>
-            <button type="button" className="btn-secondary" onClick={() => navigate("/")}>
+            <button type="button" className="btn-secondary" onClick={() => navigate("/overview")}>
               Go to overview
             </button>
           </div>

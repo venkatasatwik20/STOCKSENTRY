@@ -144,5 +144,41 @@ class SettingsUpdate(BaseModel):
     currency: str = Field(min_length=1, max_length=5)
 
 
+class AnalyseRequest(BaseModel):
+    """One product row, analysed without saving (used by the landing-page demo)."""
+
+    product_id: str = Field(default="DEMO-1", min_length=1, max_length=64)
+    product_name: str = Field(default="Demo product", min_length=1, max_length=255)
+    unit_price: float = Field(default=0, ge=0, le=1_000_000)
+    opening_stock: int = Field(ge=0, le=1_000_000)
+    stock_received: int = Field(ge=0, le=1_000_000)
+    units_sold: int = Field(ge=0, le=1_000_000)
+    returns: int = Field(default=0, ge=0, le=1_000_000)
+    transfers_out: int = Field(default=0, ge=0, le=1_000_000)
+    adjustments: int = Field(default=0, ge=-1_000_000, le=1_000_000)
+    recorded_stock: int = Field(ge=0, le=1_000_000)
+    shelf_count: int = Field(ge=0, le=1_000_000)
+    backroom_count: int = Field(ge=0, le=1_000_000)
+    period_days: int = Field(default=7, ge=1, le=366)
+
+
+class AnalyseResult(BaseModel):
+    expected_stock: int
+    record_gap: int
+    physical_stock: int
+    unaccounted_units: int
+    sales_velocity: float
+    value_at_risk: float
+    finding: str
+    finding_label: str
+    flags: list[str]
+    flag_labels: list[str]
+    score: int
+    priority: Priority
+    score_breakdown: list[ScoreFactorOut]
+    reasons: list[str]
+    recommended_action: str
+
+
 class MessageOut(BaseModel):
     message: str

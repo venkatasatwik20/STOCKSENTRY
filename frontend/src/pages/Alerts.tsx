@@ -134,7 +134,7 @@ export function Alerts() {
               <li
                 key={i.id}
                 className={`grid gap-x-6 gap-y-2 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_auto] md:items-center ${
-                  i.priority === "High" && i.alert!.status !== "resolved" ? "shadow-[inset_3px_0_0_#A8382D]" : ""
+                  i.priority === "High" && i.alert!.status !== "resolved" ? "shadow-[inset_3px_0_0_#A94740]" : ""
                 }`}
               >
                 <div className="min-w-0">

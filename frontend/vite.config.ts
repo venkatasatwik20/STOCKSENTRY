@@ -9,7 +9,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Keep the charting library in its own cacheable file.
-        manualChunks: { charts: ["recharts"], vendor: ["react", "react-dom", "react-router-dom"] },
+        manualChunks: { charts: ["recharts"], vendor: ["react", "react-dom", "react-router-dom"], motion: ["gsap", "lenis"] },
       },
     },
   },

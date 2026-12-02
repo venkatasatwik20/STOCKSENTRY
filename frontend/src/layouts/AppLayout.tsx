@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings as SettingsIcon, X } from "lucide-react";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { Logo } from "../components/Common";
@@ -8,7 +8,7 @@ import { PriorityBadge } from "../components/Badges";
 import { useInventoryData } from "../hooks/useInventoryData";
 
 const NAV = [
-  { to: "/", label: "Overview", icon: LayoutGrid },
+  { to: "/overview", label: "Overview", icon: LayoutGrid },
   { to: "/inventory", label: "Inventory", icon: Package },
   { to: "/detection", label: "Detection Centre", icon: ScanSearch },
   { to: "/alerts", label: "Alerts", icon: ListChecks },
@@ -17,7 +17,7 @@ const NAV = [
 ];
 
 const TITLES: Record<string, string> = {
-  "/": "Overview",
+  "/overview": "Overview",
   "/inventory": "Inventory",
   "/detection": "Detection Centre",
   "/alerts": "Alerts",
@@ -73,7 +73,7 @@ export function AppLayout() {
         <NavLink
           key={to}
           to={to}
-          end={to === "/"}
+          end
           title={rail ? label : undefined}
           aria-label={rail ? (to === "/alerts" && openAlertCount > 0 ? `${label}, ${openAlertCount} open` : label) : undefined}
           className={({ isActive }) =>
@@ -110,7 +110,9 @@ export function AppLayout() {
       <div className="hidden bg-ledger lg:block">
       <aside className="sticky top-0 flex h-[100dvh] flex-col py-5">
         <div className={`mb-6 ${railOnly ? "flex justify-center" : "px-6"}`}>
-          <Logo compact={railOnly} />
+          <Link to="/" aria-label="STOCKSENTRY home page" className="on-dark rounded">
+            <Logo compact={railOnly} />
+          </Link>
         </div>
         {renderNav(railOnly)}
         <div className={`mt-auto ${railOnly ? "px-2" : "px-3"}`}>

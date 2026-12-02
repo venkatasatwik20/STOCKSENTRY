@@ -238,3 +238,34 @@ def test_sample_csv_downloads(client):
     res = client.get("/api/sample-csv")
     assert res.status_code == 200
     assert res.text.startswith("product_id,product_name")
+
+
+# --- stateless demo analysis -----------------------------------------------------------
+COFFEE = {
+    "product_name": "Coffee 200g", "unit_price": 210, "opening_stock": 40, "stock_received": 60,
+    "units_sold": 35, "returns": 0, "transfers_out": 0, "adjustments": 0,
+    "recorded_stock": 65, "shelf_count": 0, "backroom_count": 42,
+}
+
+
+def test_analyse_coffee_scenario_finds_backroom_and_remaining_gap(client):
+    res = client.post("/api/analyse", json=COFFEE)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["expected_stock"] == 65
+    assert "SHELF_EMPTY_RECORD_POSITIVE" in body["flags"]
+    assert "BACKROOM_AVAILABLE" in body["flags"]
+    assert body["unaccounted_units"] == 23
+    assert body["finding"] == "unaccounted_stock"
+    assert body["recommended_action"].startswith("Move 42 units from backroom to shelf now.")
+
+
+def test_analyse_does_not_store_anything(client):
+    client.post("/api/analyse", json=COFFEE)
+    assert client.get("/api/summary").json()["has_data"] is False
+
+
+def test_analyse_rejects_negative_counts(client):
+    res = client.post("/api/analyse", json={**COFFEE, "shelf_count": -1})
+    assert res.status_code == 422
+    assert isinstance(res.json()["detail"], str)

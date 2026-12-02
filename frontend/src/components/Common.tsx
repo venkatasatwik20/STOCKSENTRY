@@ -5,7 +5,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="h-7 w-7 shrink-0" aria-hidden>
-        <rect width="32" height="32" rx="5" fill="#2E6A4F" />
+        <rect width="32" height="32" rx="5" fill="#28634E" />
         <rect x="7" y="8" width="18" height="4" fill="#E3EEE7" />
         <rect x="7" y="14" width="10" height="4" fill="#E3EEE7" />
         <rect x="18.5" y="14.5" width="6" height="3" fill="none" stroke="#E3EEE7" strokeWidth="1" strokeDasharray="1.5 1" />

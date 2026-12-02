@@ -122,7 +122,7 @@ export function Overview() {
                     type="button"
                     onClick={() => openItem(i.id)}
                     className={`grid w-full gap-x-4 gap-y-1 px-4 text-left ${compact ? "py-2" : "py-3"} hover:bg-paper/70 sm:grid-cols-[1fr_auto] sm:px-5 ${
-                      i.priority === "High" ? "shadow-[inset_3px_0_0_#A8382D]" : ""
+                      i.priority === "High" ? "shadow-[inset_3px_0_0_#A94740]" : ""
                     }`}
                   >
                     <span className="min-w-0">
@@ -185,7 +185,7 @@ export function Overview() {
                     type="button"
                     onClick={() => openItem(i.id)}
                     className={`grid w-full gap-x-4 gap-y-1 px-4 text-left ${compact ? "py-2" : "py-3"} hover:bg-paper/70 sm:grid-cols-[1fr_auto] sm:px-5 ${
-                      i.priority === "High" ? "shadow-[inset_3px_0_0_#A8382D]" : ""
+                      i.priority === "High" ? "shadow-[inset_3px_0_0_#A94740]" : ""
                     }`}
                   >
                     <span className="min-w-0">

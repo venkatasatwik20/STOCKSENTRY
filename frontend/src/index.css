@@ -2,6 +2,7 @@
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @tailwind base;
 @tailwind components;
@@ -78,6 +79,30 @@
   .sku {
     @apply font-mono text-sm text-ink-soft;
   }
+}
+
+@layer components {
+  /* Display type: Archivo, slightly wide, for landing-page headlines only. */
+  .font-display {
+    font-family: "Archivo Variable", "IBM Plex Sans", system-ui, sans-serif;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Lenis smooth scrolling (copied from lenis/dist/lenis.css, which the package does not export). */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

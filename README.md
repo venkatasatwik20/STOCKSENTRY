@@ -18,10 +18,10 @@ It then classifies each product (phantom, replenish from backroom, record error,
 
 | Layer | Tools |
 |---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Lucide icons, React Router |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts, Lucide icons, React Router, GSAP and Lenis (landing page motion) |
 | Backend | Python 3.11+, FastAPI, SQLAlchemy 2, Pydantic 2, Pandas |
 | Database | SQLite (single file, created automatically) |
-| Tests | Pytest (37 backend tests) |
+| Tests | Pytest (40 backend tests) |
 
 No paid APIs, no cloud services, no sign-in.
 
@@ -63,7 +63,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. Vite forwards every `/api/...` call to the backend on port 8000, so no extra configuration is needed.
+Open <http://localhost:5173> for the landing page; the dashboard is at <http://localhost:5173/overview>. Vite forwards every `/api/...` call to the backend on port 8000, so no extra configuration is needed.
 
 Production build: `npm run build` then `npm run preview` (serves on port 4173 and still proxies `/api`).
 
@@ -73,7 +73,9 @@ Production build: `npm run build` then `npm run preview` (serves on port 4173 an
 
 | Screen | What it does |
 |---|---|
-| **Overview** | KPI strip, "Verify first" queue, priority distribution (click a bar to open the filtered alerts), discrepancy trend across snapshots, inventory health by finding, flagged products table |
+| **Landing page** (`/`) | Product introduction: live dashboard preview, the phantom stock-out problem, workflow, capabilities, interactive demo and tech stack. Details in `docs/LANDING_PAGE.md` |
+| **Demo** (`/demo`) | The interactive demonstration on its own. Runs the real engine through `POST /api/analyse`; nothing is saved |
+| **Overview** (`/overview`) | KPI strip, "Verify first" queue, priority distribution (click a bar to open the filtered alerts), discrepancy trend across snapshots, inventory health by finding, flagged products table |
 | **Inventory** | Every product with search, finding and priority filters, the stock-position bar, CSV import and export |
 | **Detection Centre** | The reconciliation formula, the classification rules in order, the scoring factors, the labelled test scenarios (pass/fail), snapshot history, re-run analysis |
 | **Alerts** | Filter by status and priority, search, open a product to investigate and resolve |
@@ -165,7 +167,7 @@ cd backend
 pytest -q
 ```
 
-37 tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
+40 tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
 
 Frontend checks: `npm run typecheck` and `npm run build`.
 
@@ -190,6 +192,7 @@ To test the detection engine by hand, open **Detection Centre → Labelled test 
 | GET | `/api/items` | All products of the current snapshot with results and alert state |
 | GET | `/api/items/{id}` | One product |
 | GET | `/api/runs` | All snapshots with totals (trend chart) |
+| POST | `/api/analyse` | Analyse one product row without saving (landing-page demo) |
 | POST | `/api/upload` | Multipart `file` + `snapshot_date`; validates, analyses, stores |
 | PATCH | `/api/alerts/{id}` | `{status, resolution?, note}` |
 | POST | `/api/analysis/rerun` | Re-score the current snapshot |

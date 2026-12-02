@@ -132,3 +132,37 @@ export interface AlertUpdate {
   resolution?: Resolution | null;
   note: string;
 }
+
+/** Body for POST /api/analyse (landing-page demo; nothing is stored). */
+export interface AnalyseInput {
+  product_name: string;
+  unit_price: number;
+  opening_stock: number;
+  stock_received: number;
+  units_sold: number;
+  returns: number;
+  transfers_out: number;
+  adjustments: number;
+  recorded_stock: number;
+  shelf_count: number;
+  backroom_count: number;
+  period_days: number;
+}
+
+export interface AnalyseResult {
+  expected_stock: number;
+  record_gap: number;
+  physical_stock: number;
+  unaccounted_units: number;
+  sales_velocity: number;
+  value_at_risk: number;
+  finding: Finding;
+  finding_label: string;
+  flags: string[];
+  flag_labels: string[];
+  score: number;
+  priority: Priority;
+  score_breakdown: ScoreFactor[];
+  reasons: string[];
+  recommended_action: string;
+}

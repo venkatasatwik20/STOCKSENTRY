@@ -1,6 +1,6 @@
 // Thin fetch wrapper. Every failure becomes an ApiError with a sentence a
 // store manager can act on; raw server errors never reach the screen.
-import type { AlertUpdate, Item, Run, Settings, Summary, UploadResult, RowError } from "../types";
+import type { AlertUpdate, AnalyseInput, AnalyseResult, Item, Run, Settings, Summary, UploadResult, RowError } from "../types";
 
 export class ApiError extends Error {
   status: number;
@@ -53,6 +53,8 @@ export const api = {
   settings: () => request<Settings>("/api/settings"),
   saveSettings: (s: Settings) => request<Settings>("/api/settings", json("PUT", s)),
   updateAlert: (alertId: number, body: AlertUpdate) => request<Item>(`/api/alerts/${alertId}`, json("PATCH", body)),
+  analyse: (row: AnalyseInput, signal?: AbortSignal) =>
+    request<AnalyseResult>("/api/analyse", { ...json("POST", row), signal }),
   rerun: () => request<{ message: string }>("/api/analysis/rerun", { method: "POST" }),
   resetDemo: () => request<{ message: string }>("/api/demo/reset", { method: "POST" }),
   clearData: () => request<{ message: string }>("/api/demo/clear", { method: "POST" }),

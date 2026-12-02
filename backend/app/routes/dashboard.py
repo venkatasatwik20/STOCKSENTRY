@@ -3,8 +3,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import MessageOut, RunOut, SettingsOut, SettingsUpdate, SummaryOut
-from app.services.analysis import all_runs, get_settings_dict, rerun_current, save_settings, summary
+from app.detection import FLAG_LABELS, analyse
+from app.reconciliation import InventoryInput
+from app.schemas import AnalyseRequest, AnalyseResult, MessageOut, RunOut, SettingsOut, SettingsUpdate, SummaryOut
+from app.services.analysis import all_runs, get_detection_settings, get_settings_dict, rerun_current, save_settings, summary
 from app.services.demo import clear_all, load_demo
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
@@ -27,6 +29,30 @@ def rerun(db: Session = Depends(get_db)):
     if run is None:
         raise HTTPException(status_code=409, detail="There is no snapshot to analyse yet.")
     return {"message": "Analysis re-run with the current settings."}
+
+
+@router.post("/analyse", response_model=AnalyseResult)
+def analyse_one(body: AnalyseRequest, db: Session = Depends(get_db)):
+    """Run the detection engine on one row and return the result. Nothing is stored."""
+    result = analyse(InventoryInput(**body.model_dump()), get_detection_settings(db))
+    rec = result.reconciliation
+    return {
+        "expected_stock": rec.expected_stock,
+        "record_gap": rec.record_gap,
+        "physical_stock": rec.physical_stock,
+        "unaccounted_units": result.unaccounted_units,
+        "sales_velocity": rec.sales_velocity,
+        "value_at_risk": result.value_at_risk,
+        "finding": result.finding,
+        "finding_label": result.finding_label,
+        "flags": result.flags,
+        "flag_labels": [FLAG_LABELS[f] for f in result.flags],
+        "score": result.score,
+        "priority": result.priority,
+        "score_breakdown": [f.__dict__ for f in result.breakdown],
+        "reasons": result.reasons,
+        "recommended_action": result.recommended_action,
+    }
 
 
 @router.get("/settings", response_model=SettingsOut)
