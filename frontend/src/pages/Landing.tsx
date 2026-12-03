@@ -8,7 +8,7 @@ import { ProblemSection } from "../landing/ProblemSection";
 import { WorkflowSection } from "../landing/WorkflowSection";
 import { CapabilitiesSection } from "../landing/CapabilitiesSection";
 import { DemoSection } from "../landing/DemoSection";
-import { TechSection } from "../landing/TechSection";
+import { ProofSection } from "../landing/TechSection";
 import { FinalCta, LandingFooter } from "../landing/LandingFooter";
 import { useSmoothScroll } from "../landing/useSmoothScroll";
 
@@ -38,10 +38,10 @@ export function Landing() {
       <main id="main">
         <Hero />
         <ProblemSection />
+        <DemoSection />
         <WorkflowSection />
         <CapabilitiesSection />
-        <DemoSection />
-        <TechSection />
+        <ProofSection />
         <FinalCta />
       </main>
       <LandingFooter />

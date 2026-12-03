@@ -67,7 +67,7 @@ export function TrendChart({ runs, currency, compact = false }: { runs: Run[]; c
             </button>
           ))}
         </div>
-        <button type="button" className="link text-sm" onClick={() => setShowTable((v) => !v)}>
+        <button type="button" className="link inline-flex min-h-[28px] items-center text-sm" onClick={() => setShowTable((v) => !v)}>
           {showTable ? "Show chart" : "Show as table"}
         </button>
       </div>

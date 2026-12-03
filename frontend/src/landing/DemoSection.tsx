@@ -51,6 +51,8 @@ const TXN_FIELDS: { key: keyof AnalyseInput; label: string }[] = [
 ];
 
 export function DemoSection({ standalone = false }: { standalone?: boolean }) {
+  // On /demo this is the page's main heading.
+  const Heading = standalone ? "h1" : "h2";
   const { settings } = useInventoryData();
   const [scenario, setScenario] = useState<ScenarioKey>("coffee");
   const [row, setRow] = useState<AnalyseInput>(SCENARIOS.coffee.row);
@@ -125,9 +127,9 @@ export function DemoSection({ standalone = false }: { standalone?: boolean }) {
     <section id="demo" aria-labelledby="demo-title" className={`scroll-mt-20 border-y border-line ${standalone ? "bg-paper" : "bg-surface"}`}>
       <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
         <Reveal className="grid gap-4 lg:grid-cols-[1fr_1fr] lg:gap-16">
-          <h2 id="demo-title" className="font-display text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.05]">
+          <Heading id="demo-title" className="font-display text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.05]">
             Try it on one product
-          </h2>
+          </Heading>
           <div className="self-end">
             <p className="max-w-prose text-md leading-relaxed text-ink-soft">
               Pick a scenario or change the counts. Each change runs the same detection engine the dashboard uses.

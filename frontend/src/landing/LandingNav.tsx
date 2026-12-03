@@ -5,10 +5,10 @@ import { BrandMark } from "./BrandMark";
 
 // On the landing page these are in-page anchors; from /demo they go back to the landing page.
 const LINKS = [
-  { id: "platform", label: "Platform" },
+  { id: "problem", label: "The problem" },
+  { id: "demo", label: "Try it" },
   { id: "how", label: "How it works" },
   { id: "capabilities", label: "Capabilities" },
-  { id: "technology", label: "Technology" },
 ];
 
 export function LandingNav() {
@@ -56,7 +56,7 @@ export function LandingNav() {
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Link to="/overview" className="btn-primary hidden px-4 sm:inline-flex">
-            Open Dashboard
+            Open dashboard
           </Link>
           <button
             type="button"
@@ -83,7 +83,7 @@ export function LandingNav() {
             ))}
             <li className="py-3">
               <Link to="/overview" className="btn-primary w-full" onClick={() => setOpen(false)}>
-                Open Dashboard
+                Open the live dashboard
               </Link>
             </li>
           </ul>

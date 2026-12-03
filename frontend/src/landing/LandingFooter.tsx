@@ -17,10 +17,10 @@ export function FinalCta() {
         </div>
         <div className="on-dark flex flex-wrap gap-3 lg:justify-end">
           <Link to="/overview" className="btn min-h-[52px] border-white bg-white px-6 text-md text-ledger hover:bg-forest-tint">
-            Explore STOCKSENTRY
+            Open the live dashboard
           </Link>
           <Link to="/demo" className="btn min-h-[52px] border-ledger-300 bg-transparent px-6 text-md text-white hover:bg-ledger-700">
-            Open the demo
+            Try it on one product
           </Link>
         </div>
       </Reveal>
@@ -50,7 +50,7 @@ export function LandingFooter() {
             </a>
           </li>
           <li>
-            <a href={`${REPO_URL}#readme`} className="inline-flex min-h-[36px] items-center text-ledger-300 hover:text-white">
+            <a href={`${REPO_URL}#run-it-locally`} className="inline-flex min-h-[36px] items-center text-ledger-300 hover:text-white">
               Installation guide
             </a>
           </li>

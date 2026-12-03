@@ -3,10 +3,12 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./layouts/AppLayout";
 import { DataProvider } from "./hooks/useInventoryData";
 import { ToastProvider } from "./hooks/useToast";
-import { DemoPage, Landing } from "./pages/Landing";
 import { PageSkeleton } from "./components/Common";
 
-// Dashboard pages load on demand, so landing-page visitors don't download the charting library.
+// Pages load on demand: landing visitors don't download the charting library, and
+// dashboard users don't download the landing page's animation library.
+const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
+const DemoPage = lazy(() => import("./pages/Landing").then((m) => ({ default: m.DemoPage })));
 const Overview = lazy(() => import("./pages/Overview").then((m) => ({ default: m.Overview })));
 const Inventory = lazy(() => import("./pages/Inventory").then((m) => ({ default: m.Inventory })));
 const DetectionCentre = lazy(() => import("./pages/DetectionCentre").then((m) => ({ default: m.DetectionCentre })));
@@ -34,8 +36,8 @@ export default function App() {
       <ToastProvider>
         <DataProvider>
           <Routes>
-            <Route index element={<Landing />} />
-            <Route path="demo" element={<DemoPage />} />
+            <Route index element={<Suspense fallback={null}>{<Landing />}</Suspense>} />
+            <Route path="demo" element={<Suspense fallback={null}>{<DemoPage />}</Suspense>} />
             <Route element={<AppLayout />}>
               <Route path="overview" element={page(<Overview />)} />
               <Route path="inventory" element={page(<Inventory />)} />

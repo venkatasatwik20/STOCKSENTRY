@@ -9,7 +9,8 @@ import { ApiError } from "../services/api";
 import type { Item, Resolution } from "../types";
 import { formatDateTime, formatMoney, formatNumber } from "../utils/format";
 import { RESOLUTION_HELP, RESOLUTION_LABELS } from "../utils/labels";
-import { FindingTag, PriorityBadge, StatusBadge } from "./Badges";
+import { ChangeTag, FindingTag, PriorityBadge, StatusBadge } from "./Badges";
+import { ProductHistory } from "./ProductHistory";
 import { StockBar, StockBarLegend } from "./StockBar";
 
 export function ItemDrawer() {
@@ -125,6 +126,7 @@ function DrawerBody({ item }: { item: Item }) {
           <FindingTag finding={item.finding} />
           <PriorityBadge priority={item.priority} score={item.score} />
           <StatusBadge status={item.alert?.status ?? null} />
+          <ChangeTag item={item} />
         </div>
         <div className="rounded border border-forest/30 bg-forest-tint px-4 py-3">
           <p className="text-sm font-medium text-forest-dark">Recommended action</p>
@@ -146,6 +148,8 @@ function DrawerBody({ item }: { item: Item }) {
           ))}
         </dl>
       </section>
+
+      <ProductHistory item={item} />
 
       <section className="space-y-2 border-b border-line px-5 py-4">
         <h3 className="font-semibold">Why it was flagged</h3>

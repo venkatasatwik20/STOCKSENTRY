@@ -92,6 +92,11 @@ export function ProblemSection() {
           <span className="font-semibold text-critical">Result</span>
           <span className="text-ink">A potential phantom stock-out that needs a physical check. Not yet a confirmed loss.</span>
         </div>
+        <p className="mt-4 max-w-prose text-ink-soft">
+          <span className="font-semibold text-ink">What it costs:</span> a product that sells 14 units a day at ₹58 loses about{" "}
+          <span className="num font-semibold text-ink">₹800 a day</span> while the shelf stays empty, and no reorder is raised because
+          the system still shows stock. <span className="text-ink-faint">(Illustrative figures.)</span>
+        </p>
 
         {/* Not every empty shelf is missing stock */}
         <Reveal className="mt-14">

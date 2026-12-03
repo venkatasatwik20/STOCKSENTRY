@@ -36,6 +36,10 @@ export function makeItem(over: Partial<Item> = {}): Item {
     score_breakdown: [],
     reasons: [],
     recommended_action: "No action needed.",
+    recent_flags: 0,
+    recent_window: 1,
+    recurring: false,
+    new_this_snapshot: false,
     alert: null,
     ...over,
   };

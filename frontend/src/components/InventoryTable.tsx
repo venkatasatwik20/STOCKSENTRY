@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import type { Item } from "../types";
 import { formatSigned } from "../utils/format";
-import { FindingTag, PriorityBadge, StatusBadge } from "./Badges";
+import { FindingTag, PriorityBadge, StatusBadge, ChangeTag } from "./Badges";
 import { StockBar } from "./StockBar";
 
 type SortKey = "score" | "product_name" | "recorded_stock" | "shelf_count" | "backroom_count" | "discrepancy";
@@ -76,12 +76,12 @@ export function InventoryTable({
       <th
         scope="col"
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-        className={`px-3 py-2 font-medium ${align === "right" ? "text-right" : "text-left"}`}
+        className={`px-3 py-1 font-medium ${align === "right" ? "text-right" : "text-left"}`}
       >
         <button
           type="button"
           onClick={() => toggle(k)}
-          className={`inline-flex items-center gap-1 rounded hover:text-ink ${align === "right" ? "flex-row-reverse" : ""}`}
+          className={`inline-flex min-h-[28px] items-center gap-1 rounded hover:text-ink ${align === "right" ? "flex-row-reverse" : ""}`}
         >
           {children}
           <Icon className={`h-3.5 w-3.5 ${active ? "text-ink" : "text-ink-faint"}`} aria-hidden />
@@ -132,6 +132,7 @@ export function InventoryTable({
                     <p className="truncate font-medium" title={i.product_name}>{i.product_name}</p>
                     <p className="flex flex-wrap items-center gap-x-2">
                       <ProductId id={i.product_id} />
+                      <ChangeTag item={i} />
                       {showFinding && i.finding !== "healthy" && <FindingTag finding={i.finding} />}
                     </p>
                   </td>
@@ -185,6 +186,7 @@ export function InventoryTable({
                   <span className="min-w-0">
                     <span className="block font-medium">{i.product_name}</span>
                     <ProductId id={i.product_id} />
+                    <ChangeTag item={i} />
                   </span>
                   <PriorityBadge priority={i.priority} score={i.score > 0 ? i.score : undefined} />
                 </span>

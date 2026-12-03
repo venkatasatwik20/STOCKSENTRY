@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { useInventoryData } from "../hooks/useInventoryData";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { PageSkeleton, Panel, ProductId } from "../components/Common";
-import { FindingTag, PriorityBadge, StatusBadge } from "../components/Badges";
+import { FindingTag, PriorityBadge, StatusBadge, ChangeTag } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
 import type { AlertStatus, Priority } from "../types";
 import { formatDateTime } from "../utils/format";
@@ -141,6 +141,7 @@ export function Alerts() {
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-medium">{i.product_name}</span>
                     <ProductId id={i.product_id} />
+                    <ChangeTag item={i} />
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <FindingTag finding={i.finding} />

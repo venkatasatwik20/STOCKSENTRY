@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Alert, InventoryItem
 from app.schemas import AlertUpdate, ItemOut
-from app.services.analysis import current_run, serialize_item, update_alert
+from app.services.analysis import current_run, item_with_recurrence, update_alert
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
 audit = logging.getLogger("stocksentry.audit")
@@ -37,4 +37,4 @@ def patch_alert(
     audit.info("Alert %s (%s): %s -> %s%s", alert.id, item.product_id[:64], previous, body.status,
                f" ({body.resolution})" if body.resolution else "")
     db.refresh(item)
-    return serialize_item(item)
+    return item_with_recurrence(db, item)

@@ -42,15 +42,15 @@ export function Hero() {
           </h1>
           <div className="lg:pb-2">
             <p className="max-w-[34rem] text-md leading-relaxed text-ink-soft sm:text-[1.0625rem]">
-              STOCKSENTRY identifies hidden inventory discrepancies, detects phantom stock-outs and helps retail teams act
-              before empty shelves turn into lost sales.
+              For supermarkets and retail stores: STOCKSENTRY finds the products your system says are in stock but customers
+              cannot buy, explains why, and tells your team what to check first.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/overview" className="btn-primary min-h-[48px] px-5 text-md">
-                Explore the platform
+                Open the live dashboard
               </Link>
-              <a href="#how" className="btn-secondary min-h-[48px] px-5 text-md">
-                See how it works
+              <a href="#demo" className="btn-secondary min-h-[48px] px-5 text-md">
+                Try it on one product
               </a>
             </div>
             <p className="mt-4 text-sm text-ink-faint">Working prototype on synthetic data. No sign-up needed.</p>
@@ -116,7 +116,7 @@ function ProductPreview() {
                 <Kpi label="Products analysed" value={formatNumber(summary.total_products)} />
                 <Kpi label="Need verification" value={formatNumber(summary.requiring_verification)} className="border-l border-line" />
                 <Kpi
-                  label="Critical alerts"
+                  label="High-priority alerts"
                   value={formatNumber(summary.open_high_priority)}
                   tone="critical"
                   className="border-t border-line lg:border-l lg:border-t-0"

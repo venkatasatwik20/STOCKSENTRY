@@ -17,7 +17,7 @@ interface RevealProps {
   delay?: number;
   /** Animate direct children one after another instead of the whole block. */
   stagger?: number;
-  as?: "div" | "ol" | "ul" | "section";
+  as?: "div" | "ol" | "ul" | "dl" | "section";
 }
 
 export function Reveal({ children, className = "", distance = 24, duration = 0.7, delay = 0, stagger = 0, as: Tag = "div" }: RevealProps) {

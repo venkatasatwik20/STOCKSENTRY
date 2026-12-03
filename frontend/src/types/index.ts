@@ -61,6 +61,13 @@ export interface Item {
   score_breakdown: ScoreFactor[];
   reasons: string[];
   recommended_action: string;
+  /** Flagged in how many of the last `recent_window` snapshots (up to 4, including this one). */
+  recent_flags: number;
+  recent_window: number;
+  /** Flagged in at least 3 of the last 4 snapshots. */
+  recurring: boolean;
+  /** Flagged now but not in the previous snapshot. */
+  new_this_snapshot: boolean;
   alert: AlertBrief | null;
 }
 
@@ -101,6 +108,9 @@ export interface Summary {
   findings: CountBucket[];
   priorities: CountBucket[];
   statuses: CountBucket[];
+  previous_run: Run | null;
+  recurring_products: number;
+  new_this_snapshot: number;
 }
 
 export interface RowError {
@@ -165,4 +175,18 @@ export interface AnalyseResult {
   score_breakdown: ScoreFactor[];
   reasons: string[];
   recommended_action: string;
+}
+
+export interface HistoryPoint {
+  run_id: number;
+  snapshot_date: string;
+  recorded_stock: number;
+  expected_stock: number;
+  physical_stock: number;
+  shelf_count: number;
+  backroom_count: number;
+  finding: string;
+  finding_label: string;
+  score: number;
+  priority: Priority;
 }

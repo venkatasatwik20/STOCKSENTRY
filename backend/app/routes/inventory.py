@@ -9,8 +9,17 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import InventoryItem
-from app.schemas import ItemOut, UploadResult
-from app.services.analysis import create_run, current_run, items_for_run, run_stats, serialize_item
+from app.schemas import HistoryPoint, ItemOut, UploadResult
+from app.services.analysis import (
+    create_run,
+    current_run,
+    item_with_recurrence,
+    items_for_run,
+    product_history,
+    recurrence_map,
+    run_stats,
+    serialize_item,
+)
 from app.services.csv_import import MAX_FILE_BYTES, CsvFormatError, parse_inventory_csv
 from app.services.demo import INVALID_SAMPLE_FILE, SAMPLE_FILE
 
@@ -35,7 +44,8 @@ def list_items(db: Session = Depends(get_db)):
     run = current_run(db)
     if run is None:
         return []
-    return [serialize_item(i) for i in items_for_run(db, run.id)]
+    recurrence = recurrence_map(db, run)
+    return [serialize_item(i, recurrence.get(i.product_id)) for i in items_for_run(db, run.id)]
 
 
 @router.get("/items/{item_id}", response_model=ItemOut)
@@ -43,7 +53,16 @@ def get_item(item_id: int = Path(ge=1, le=MAX_DB_ID), db: Session = Depends(get_
     item = db.get(InventoryItem, item_id, options=[selectinload(InventoryItem.alert)])
     if item is None:
         raise HTTPException(status_code=404, detail="That product record no longer exists.")
-    return serialize_item(item)
+    return item_with_recurrence(db, item)
+
+
+@router.get("/items/{item_id}/history", response_model=list[HistoryPoint])
+def get_item_history(item_id: int = Path(ge=1, le=MAX_DB_ID), db: Session = Depends(get_db)):
+    """The same product in each snapshot up to this one (at most 8), oldest first."""
+    item = db.get(InventoryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="That product record no longer exists.")
+    return product_history(db, item)
 
 
 @router.post("/upload", response_model=UploadResult, max_body_size=MAX_UPLOAD_BODY_BYTES)

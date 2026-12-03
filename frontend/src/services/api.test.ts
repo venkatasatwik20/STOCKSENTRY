@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "./api";
+import { api, ApiError, REQUEST_TIMEOUT_MS, TIMEOUT_MESSAGE } from "./api";
 
 function mockFetch(impl: () => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn(impl));
@@ -31,5 +31,28 @@ describe("api error handling", () => {
     mockFetch(async () => new Response("<html>Bad gateway</html>", { status: 502 }));
     const err = await api.summary().catch((e) => e);
     expect(err.message).toBe("The server could not complete the request (error 502).");
+  });
+
+  it("gives up on a request that never answers", async () => {
+    vi.useFakeTimers();
+    mockFetch(((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))))) as never);
+    const pending = api.summary().catch((e) => e);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 10);
+    const err = await pending;
+    vi.useRealTimers();
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.message).toBe(TIMEOUT_MESSAGE);
+  });
+
+  it("lets the caller cancel without showing an error", async () => {
+    mockFetch(((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))))) as never);
+    const ctrl = new AbortController();
+    const pending = api.analyse({} as never, ctrl.signal).catch((e) => e);
+    ctrl.abort();
+    const err = await pending;
+    expect(err).not.toBeInstanceOf(ApiError);
+    expect(err.name).toBe("AbortError");
   });
 });

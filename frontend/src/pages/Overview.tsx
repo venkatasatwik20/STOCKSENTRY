@@ -3,9 +3,9 @@ import { useInventoryData } from "../hooks/useInventoryData";
 import { HealthBreakdown, PriorityChart, TrendChart } from "../components/Charts";
 import { PageSkeleton, Panel, SyntheticNote, ProductId } from "../components/Common";
 import { InventoryTable } from "../components/InventoryTable";
-import { FindingTag, PriorityBadge, StatusBadge } from "../components/Badges";
+import { FindingTag, PriorityBadge, StatusBadge, ChangeTag } from "../components/Badges";
 import { EmptyState, LoadError } from "./EmptyState";
-import { formatDate, formatMoney, formatNumber } from "../utils/format";
+import { formatDate, formatMoney, formatNumber, formatShortDate } from "../utils/format";
 import { usePersistentState } from "../hooks/usePersistentState";
 
 export function Overview() {
@@ -23,6 +23,12 @@ export function Overview() {
   const queue = items.filter((i) => i.alert && i.alert.status !== "resolved").slice(0, compact ? 3 : 6);
   const flagged = items.filter((i) => i.score > 0);
   const unresolvedHigh = summary.open_high_priority;
+  const prev = summary.previous_run;
+  const since = prev ? ` since ${formatShortDate(prev.snapshot_date)}` : "";
+  const changeNote =
+    summary.recurring_products || summary.new_this_snapshot
+      ? `${summary.new_this_snapshot} newly flagged and ${summary.recurring_products} recurring${since}.`
+      : "";
 
   return (
     <div className={compact ? "space-y-4" : "space-y-4 sm:space-y-5"}>
@@ -65,6 +71,7 @@ export function Overview() {
           label="Need verification"
           value={formatNumber(summary.requiring_verification)}
           note={`${Math.round((summary.requiring_verification / summary.total_products) * 100)}% of products, unresolved`}
+          delta={prev ? change(run.flagged_products, prev.flagged_products, (n) => `${formatNumber(n)} flagged`, since) : undefined}
           className="border-l border-line"
         />
         <Kpi
@@ -72,6 +79,7 @@ export function Overview() {
           value={formatNumber(summary.high_priority)}
           note={unresolvedHigh ? `${unresolvedHigh} still unresolved` : "All resolved"}
           emphasis={unresolvedHigh > 0}
+          delta={prev ? change(run.high, prev.high, (n) => `${formatNumber(n)} high`, since) : undefined}
           className="border-t border-line lg:border-l lg:border-t-0"
           onClick={() => navigate("/alerts?priority=High")}
         />
@@ -79,6 +87,7 @@ export function Overview() {
           label="Inventory at risk (estimate)"
           value={formatMoney(summary.value_at_risk, currency)}
           note={`${formatNumber(run.discrepancy_units)} units on record not located`}
+          delta={prev ? change(run.value_at_risk, prev.value_at_risk, (n) => formatMoney(n, currency), since) : undefined}
           className="border-l border-t border-line lg:border-t-0"
         />
       </section>
@@ -107,7 +116,7 @@ export function Overview() {
          
           bodyClassName=""
           actions={
-            <Link to="/alerts" className="link text-sm">
+            <Link to="/alerts" className="link inline-flex min-h-[28px] items-center text-sm">
               All {summary.requiring_verification} alerts
             </Link>
           }
@@ -129,6 +138,7 @@ export function Overview() {
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium">{i.product_name}</span>
                         <ProductId id={i.product_id} />
+                        <ChangeTag item={i} />
                       </span>
                       <span className="mt-0.5 block">
                         <FindingTag finding={i.finding} />
@@ -166,11 +176,11 @@ export function Overview() {
           <div className="space-y-4 sm:space-y-5 lg:col-span-7">
         <Panel
           title="Verify first"
-          description="Unresolved alerts, highest priority score first"
+          description={changeNote ? `Highest priority score first. ${changeNote}` : "Unresolved alerts, highest priority score first"}
          
           bodyClassName=""
           actions={
-            <Link to="/alerts" className="link text-sm">
+            <Link to="/alerts" className="link inline-flex min-h-[28px] items-center text-sm">
               All {summary.requiring_verification} alerts
             </Link>
           }
@@ -192,6 +202,7 @@ export function Overview() {
                       <span className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium">{i.product_name}</span>
                         <ProductId id={i.product_id} />
+                        <ChangeTag item={i} />
                       </span>
                       <span className="mt-0.5 block">
                         <FindingTag finding={i.finding} />
@@ -244,11 +255,25 @@ export function Overview() {
   );
 }
 
+interface Delta {
+  text: string;
+  /** For every figure here, more is worse. */
+  direction: "up" | "down" | "same";
+}
+
+/** "↑ 7 flagged since 23 Nov": the change from the previous snapshot. */
+function change(now: number, before: number, unit: (n: number) => string, since: string): Delta {
+  const diff = Math.round((now - before) * 100) / 100;
+  if (diff === 0) return { text: `No change${since}`, direction: "same" };
+  return { text: `${diff > 0 ? "Up" : "Down"} ${unit(Math.abs(diff))}${since}`, direction: diff > 0 ? "up" : "down" };
+}
+
 function Kpi({
   label,
   value,
   note,
   emphasis,
+  delta,
   className = "",
   onClick,
 }: {
@@ -256,14 +281,22 @@ function Kpi({
   value: string;
   note: string;
   emphasis?: boolean;
+  delta?: Delta;
   className?: string;
   onClick?: () => void;
 }) {
+  const tone = delta?.direction === "up" ? "text-critical" : delta?.direction === "down" ? "text-forest" : "text-ink-faint";
   const body = (
     <>
       <span className="block text-sm text-ink-soft">{label}</span>
       <span className={`num mt-1 block text-2xl font-semibold ${emphasis ? "text-critical" : "text-ink"}`}>{value}</span>
       <span className="mt-0.5 block text-sm text-ink-faint">{note}</span>
+      {delta && (
+        <span className={`num mt-1 inline-flex items-center gap-1 text-sm font-medium ${tone}`}>
+          <span aria-hidden>{delta.direction === "up" ? "↑" : delta.direction === "down" ? "↓" : "→"}</span>
+          {delta.text}
+        </span>
+      )}
     </>
   );
   return onClick ? (

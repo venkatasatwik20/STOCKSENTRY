@@ -16,7 +16,7 @@ export function PriorityBadge({ priority, score }: { priority: Priority; score?:
       className={`inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 text-sm font-medium ${PRIORITY_STYLE[priority]}`}
     >
       {priority}
-      {score !== undefined && <span className="num font-normal opacity-80">{score}</span>}
+      {score !== undefined && <span className="num font-normal">{score}</span>}
     </span>
   );
 }
@@ -44,4 +44,28 @@ export function FindingTag({ finding }: { finding: Finding }) {
       {FINDING_LABELS[finding]}
     </span>
   );
+}
+
+/** Week-to-week context: a product that keeps being flagged, or one flagged for the first time. */
+export function ChangeTag({ item }: { item: { recurring: boolean; new_this_snapshot: boolean; recent_flags: number; recent_window: number } }) {
+  if (item.recurring) {
+    return (
+      <span
+        className="inline-flex items-center rounded-sm border border-amber-line bg-amber-tint px-1.5 text-xs font-medium leading-5 text-amber"
+        title={`Flagged in ${item.recent_flags} of the last ${item.recent_window} snapshots`}
+      >
+        Recurring
+        <span className="sr-only">: flagged in {item.recent_flags} of the last {item.recent_window} snapshots</span>
+      </span>
+    );
+  }
+  if (item.new_this_snapshot) {
+    return (
+      <span className="inline-flex items-center rounded-sm border border-line-strong px-1.5 text-xs font-medium leading-5 text-ink-soft" title="Not flagged in the previous snapshot">
+        New
+        <span className="sr-only">: not flagged in the previous snapshot</span>
+      </span>
+    );
+  }
+  return null;
 }

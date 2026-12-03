@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings as SettingsIcon, X } from "lucide-react";
+import { Bell, FileText, LayoutGrid, ListChecks, Menu, Package, PanelLeftClose, PanelLeftOpen, ScanSearch, Search, Settings as SettingsIcon, Store, X } from "lucide-react";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { Logo, ProductId } from "../components/Common";
 import { ItemDrawer } from "../components/ItemDrawer";
@@ -339,20 +339,20 @@ function ProfileMenu() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-forest-tint text-sm font-semibold text-forest-dark" aria-hidden>
-          SM
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-forest-tint text-forest-dark" aria-hidden>
+          <Store size={16} strokeWidth={1.75} />
         </span>
         <span className="hidden text-left leading-tight xl:block">
-          <span className="block text-sm font-medium">Store manager</span>
-          <span className="block text-xs text-ink-faint">Demo store</span>
+          <span className="block text-sm font-medium">Demo store</span>
+          <span className="block text-xs text-ink-faint">No sign-in</span>
         </span>
-        <span className="sr-only">Account menu</span>
+        <span className="sr-only">Store menu</span>
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full z-40 mt-1 w-64 rounded border border-line bg-surface py-1 shadow-pop">
           <div className="border-b border-line px-4 py-2.5">
-            <p className="font-medium">Store manager</p>
-            <p className="text-sm text-ink-soft">Prototype without sign-in. Every visitor shares the same demo store.</p>
+            <p className="font-medium">Demo store</p>
+            <p className="text-sm text-ink-soft">This prototype has no sign-in. Every visitor sees the same synthetic store.</p>
           </div>
           <button
             role="menuitem"

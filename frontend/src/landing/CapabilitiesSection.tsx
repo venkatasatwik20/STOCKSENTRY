@@ -1,6 +1,5 @@
 import { ProductId } from "../components/Common";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useInventoryData } from "../hooks/useInventoryData";
 import { StockBar, StockBarLegend } from "../components/StockBar";
 import { FINDING_COLORS, FINDING_LABELS, FINDING_ORDER } from "../utils/labels";
@@ -18,7 +17,7 @@ export function CapabilitiesSection() {
             What the platform does
           </h2>
           <a href="#demo" className="btn-secondary min-h-[44px]">
-            Try the interactive demo
+            Try it on one product
           </a>
         </Reveal>
 
@@ -119,9 +118,9 @@ export function CapabilitiesSection() {
 
           {/* 6. Alerts */}
           <Capability
-            className="lg:col-span-6"
-            title="Actionable alerts"
-            body="Each flagged product carries a recommended action. Alerts stay suspected until someone checks the store and records what they found."
+            className="lg:col-span-12"
+            title="Actionable alerts and reports"
+            body="Each flagged product carries a recommended action. Alerts stay suspected until someone checks the store and records what they found. Every list exports as a CSV for Excel or Google Sheets."
           >
             <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label="Alert states">
               {["Open", "Under investigation", "Resolved"].map((s, i) => (
@@ -136,30 +135,6 @@ export function CapabilitiesSection() {
             </p>
           </Capability>
 
-          {/* 7. Reports */}
-          <Capability
-            className="lg:col-span-6"
-            title="Inventory reports"
-            body="Export the discrepancies, filtered by priority and status, as a CSV that opens in Excel or Google Sheets."
-          >
-            <div className="overflow-hidden rounded-md border border-line bg-surface">
-              <div className="grid grid-cols-4 border-b border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-soft">
-                <span>product</span>
-                <span>finding</span>
-                <span>score</span>
-                <span>action</span>
-              </div>
-              <div className="grid grid-cols-4 px-3 py-2 text-xs text-ink">
-                <span className="truncate">Toned Milk 1L</span>
-                <span className="truncate">Phantom</span>
-                <span className="num">100</span>
-                <span className="truncate">Count every location…</span>
-              </div>
-            </div>
-            <Link to="/reports" className="link mt-3 inline-block text-sm">
-              Open reports in the dashboard
-            </Link>
-          </Capability>
         </div>
       </div>
     </section>

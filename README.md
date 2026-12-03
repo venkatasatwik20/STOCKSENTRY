@@ -102,6 +102,9 @@ The dashboard also works on tablets and phones:
 
 **Workflow**
 - "Verify first" queue of the highest-priority alerts.
+- Week-over-week change on the dashboard figures ("Up 7 flagged since 23 Nov").
+- **Recurring** tag for products flagged in 3 of the last 4 snapshots, and **New** for products flagged for the first time since the previous count.
+- A product history chart in every product panel: system record against counted stock across recent snapshots, so a one-off miscount is easy to tell from a real, ongoing gap.
 - Alert lifecycle: open → investigating → resolved (with outcome and note) → reopen if needed.
 - Weekly snapshots with a discrepancy trend chart; alerts on older snapshots are kept read-only as history.
 
@@ -113,10 +116,11 @@ The dashboard also works on tablets and phones:
 **Interface**
 - Overview, Inventory, Detection Centre, Alerts, Reports and Settings pages, plus a landing page with a live demo.
 - Comfortable and Compact density, a collapsible menu, global search, keyboard-accessible dialogs, and reduced-motion support.
+- Requests time out after 15 seconds with a clear "Try again" message instead of loading forever.
 - Responsive from phone to wide desktop.
 
 **Engineering**
-- 145 backend tests (80 of them security tests) and 17 frontend tests.
+- 157 backend tests (80 of them security tests) and 25 frontend tests.
 - Security headers, rate limits, size limits and input validation, documented in `docs/SECURITY_REPORT.md`.
 - Deployed as one Docker service: FastAPI serves both the API and the built React app.
 
@@ -181,7 +185,7 @@ High ≥ 70, Medium ≥ 40, Low > 0 (editable in Settings). The score is a **ran
 | Frontend | React 18 + TypeScript, Vite, Tailwind CSS, Recharts, React Router; GSAP and Lenis for the landing page | Typed UI, fast builds, consistent design tokens |
 | Backend | Python 3.11+, FastAPI, Pydantic 2, Pandas, SQLAlchemy 2 | Validated API, robust CSV parsing, one language for the logic |
 | Database | SQLite (one file, created automatically) | Zero setup for a prototype |
-| Tests | Pytest, Vitest + React Testing Library | 145 backend + 17 frontend tests |
+| Tests | Pytest, Vitest + React Testing Library | 157 backend + 25 frontend tests |
 | Hosting | Docker on Render (free plan) | One service, one URL |
 
 No paid APIs, no cloud services, no sign-in. More detail is in `docs/ARCHITECTURE.md`.
@@ -316,10 +320,10 @@ To regenerate the synthetic data: `cd backend && python scripts/generate_sample_
 
 ```bash
 cd backend
-pytest -q          # 145 backend tests (80 of them security tests)
+pytest -q          # 157 backend tests (80 of them security tests)
 
 cd ../frontend
-npm test           # 17 frontend tests (Vitest + React Testing Library)
+npm test           # 25 frontend tests (Vitest + React Testing Library)
 ```
 
 The backend tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
@@ -346,6 +350,7 @@ To test the detection engine by hand, open **Detection Centre → Labelled test 
 | GET | `/api/summary` | KPIs and distributions for the current snapshot |
 | GET | `/api/items` | All products of the current snapshot with results and alert state |
 | GET | `/api/items/{id}` | One product |
+| GET | `/api/items/{id}/history` | The same product in up to 8 snapshots, oldest first |
 | GET | `/api/runs` | All snapshots with totals (trend chart) |
 | POST | `/api/analyse` | Analyse one product row without saving (landing-page demo) |
 | POST | `/api/upload` | Multipart `file` + `snapshot_date`; validates, analyses, stores |

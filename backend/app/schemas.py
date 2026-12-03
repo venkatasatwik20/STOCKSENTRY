@@ -72,7 +72,26 @@ class ItemOut(BaseModel):
     score_breakdown: list[ScoreFactorOut]
     reasons: list[str]
     recommended_action: str
+    # Across recent snapshots (up to 4, including this one)
+    recent_flags: int = 0
+    recent_window: int = 1
+    recurring: bool = False
+    new_this_snapshot: bool = False
     alert: AlertBrief | None
+
+
+class HistoryPoint(BaseModel):
+    run_id: int
+    snapshot_date: date
+    recorded_stock: int
+    expected_stock: int
+    physical_stock: int
+    shelf_count: int
+    backroom_count: int
+    finding: str
+    finding_label: str
+    score: int
+    priority: Priority
 
 
 class AlertUpdate(BaseModel):
@@ -125,6 +144,9 @@ class SummaryOut(BaseModel):
     findings: list[CountBucket]
     priorities: list[CountBucket]
     statuses: list[CountBucket]
+    previous_run: RunOut | None = None
+    recurring_products: int = 0
+    new_this_snapshot: int = 0
 
 
 class RowError(BaseModel):

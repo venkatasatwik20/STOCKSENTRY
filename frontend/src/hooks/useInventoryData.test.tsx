@@ -6,7 +6,7 @@ import type { Summary } from "../types";
 
 const emptySummary = (n: number): Summary => ({
   has_data: true, run: null, total_products: n, requiring_verification: 0, high_priority: 0, open_high_priority: 0,
-  value_at_risk: 0, recorded_total: 0, expected_total: 0, physical_total: 0, findings: [], priorities: [], statuses: [],
+  value_at_risk: 0, recorded_total: 0, expected_total: 0, physical_total: 0, findings: [], priorities: [], statuses: [], previous_run: null, recurring_products: 0, new_this_snapshot: 0,
 });
 
 describe("DataProvider refresh", () => {
