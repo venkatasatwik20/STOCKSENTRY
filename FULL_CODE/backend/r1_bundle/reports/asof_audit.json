@@ -1,0 +1,47 @@
+{
+ "2026-09-02": {
+  "asof": "2026-09-02",
+  "list_days_compared": [
+   "2026-09-03"
+  ],
+  "rows_in_submission": 500,
+  "rows_rebuilt_from_asof_copy": 500,
+  "rows_only_in_one_side": 0,
+  "mismatches_by_column": {
+   "sku_id": 0,
+   "confidence": 0,
+   "reason": 0,
+   "predicted_type": 0
+  },
+  "identical": true
+ },
+ "2026-09-15": {
+  "asof": "2026-09-15",
+  "list_days_compared": [
+   "2026-09-03",
+   "2026-09-04",
+   "2026-09-05",
+   "2026-09-06",
+   "2026-09-07",
+   "2026-09-08",
+   "2026-09-09",
+   "2026-09-10",
+   "2026-09-11",
+   "2026-09-12",
+   "2026-09-13",
+   "2026-09-14",
+   "2026-09-15",
+   "2026-09-16"
+  ],
+  "rows_in_submission": 7000,
+  "rows_rebuilt_from_asof_copy": 7000,
+  "rows_only_in_one_side": 0,
+  "mismatches_by_column": {
+   "sku_id": 0,
+   "confidence": 0,
+   "reason": 0,
+   "predicted_type": 0
+  },
+  "identical": true
+ }
+}

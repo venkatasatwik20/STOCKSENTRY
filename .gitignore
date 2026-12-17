@@ -1,26 +1,38 @@
+# Required by the R1 submission rules
+data/
+models/
+.env
+.venv/
+node_modules/
+
+# The pack's data files go here (see README); never committed
+FULL_CODE/data/
+
 # Python
 __pycache__/
 *.pyc
-.venv/
 venv/
 .pytest_cache/
 
 # Databases, backups and logs (never commit inventory data)
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 *.bak
 *.log
-backend/backups/
+FULL_CODE/backend/backups/
+FULL_CODE/detector/artifacts/baseline/
+score.json
 
 # Node
-frontend/node_modules/
-frontend/dist/
+FULL_CODE/frontend/dist/
 *.tsbuildinfo
+.vercel/
 
 # Environment and secrets
-.env
 .env.*
 !.env.example
 *.pem
@@ -32,5 +44,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Archives
+# Archives (the submission zip is built from a fresh clone, outside the repo)
 *.zip

@@ -1,0 +1,49 @@
+{
+ "note": "Dev lists for the 13 labelled stores come from leave-stores-out models (each store scored by a model that never saw it), scored with the official evaluate.py.",
+ "dev": {
+  "primary_score": 0.520203,
+  "ceiling_precision_at_20": 0.865596,
+  "row_recall": 0.531525,
+  "episode_recall": 0.312762,
+  "share_of_flags_on_delisted_decoys": 0.002367,
+  "type_accuracy": 0.808234,
+  "type_accuracy_by_true_type": {
+   "delisted": 0.9821,
+   "misplaced": 0.4151,
+   "phantom": 0.8964
+  }
+ },
+ "baseline_dev": {
+  "primary_score": 0.396492,
+  "ceiling_precision_at_20": 0.865596,
+  "row_recall": 0.405122,
+  "episode_recall": 0.199093,
+  "share_of_flags_on_delisted_decoys": 0.052029
+ },
+ "lift_vs_baseline": 0.312,
+ "precision_at_20_by_format": {
+  "Express": 0.4862,
+  "Hyper": 0.5421,
+  "Market": 0.5268
+ },
+ "precision_at_20_by_store": {
+  "STR-06EU": 0.4802,
+  "STR-BFPW": 0.6143,
+  "STR-C6U5": 0.5676,
+  "STR-D7PR": 0.5374,
+  "STR-ENID": 0.4637,
+  "STR-FYR2": 0.6896,
+  "STR-H5GD": 0.3835,
+  "STR-H7AO": 0.444,
+  "STR-I2FU": 0.4918,
+  "STR-JM18": 0.556,
+  "STR-QN4Q": 0.5615,
+  "STR-R1W7": 0.4874,
+  "STR-TM3Z": 0.4857
+ },
+ "list_behaviour": {
+  "share_of_list_also_on_yesterdays_list": 0.7977,
+  "new_candidates_per_store_day": 4.05,
+  "median_days_listed_per_flagged_shelf": 3.0
+ }
+}

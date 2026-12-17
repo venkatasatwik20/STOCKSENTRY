@@ -1,456 +1,191 @@
-# STOCKSENTRY
+# STOCKSENTRY: the Phantom Stock-Out Detector (ZENITH'26, RT-01 / R1)
 
-**Detect the invisible. Recover the available.**
+**Team Ze2k26040.** STOCKSENTRY tells each Saffron store manager, every morning, which 20 shelves to check first: the shelves where the system says stock is there but the shelf is probably empty. When the manager checks a shelf, STOCKSENTRY reads what they counted, corrects the stock record and suggests a reorder, so the nightly auto-reorder works again.
 
-STOCKSENTRY finds **phantom stock-outs**: products the inventory system says are in stock, but that customers cannot find on the shelf. It shows a store manager which products to check first, explains why, and records what the check found.
-
-**[Open the live demo →](https://stocksentry-1j7i.onrender.com)**  ·  [How it works](#how-detection-works)  ·  [Run it locally](#run-it-locally)
-
-> Built for **ZENITH 2K26**, problem **RT-01: The Phantom Stock-Out Detector** (Retail Track). Everything in the demo is **synthetic** data; nothing comes from a real store.
->
-> The live demo runs on Render's free plan. The first visit after a quiet spell can take up to a minute to load, and the data resets to the demo set whenever the server restarts.
-
-![STOCKSENTRY overview dashboard: KPI cards, priority distribution, discrepancy trend, inventory health, the Verify first queue and flagged products](docs/screenshots/dashboard_desktop.png)
-
----
-
-## Contents
-
-- [The problem](#the-problem)
-- [What STOCKSENTRY does](#what-stocksentry-does)
-- [Try it in 2 minutes](#try-it-in-2-minutes)
-- [Screenshots](#screenshots)
-- [Features](#features)
-- [How detection works](#how-detection-works)
-- [Architecture and tech stack](#architecture-and-tech-stack)
-- [Run it locally](#run-it-locally)
-- [Using the app](#using-the-app)
-- [CSV upload](#csv-upload)
-- [Testing](#testing)
-- [API reference](#api-reference)
-- [Project structure](#project-structure)
-- [Deploying online](#deploying-online-render-free)
-- [Security](#security)
-- [Limitations and next steps](#limitations-and-next-steps)
-- [AI use and credits](#ai-use-and-credits)
-
----
-
-## The problem
-
-A supermarket's system shows **90 units of Toned Milk 1L**, but the shelf and the backroom are both empty. Because the record says 90, no reorder is triggered. The product sells about 14 units a day at ₹58, so the store loses roughly **₹800 a day** until someone notices. *(Illustrative figures.)*
-
-This is a **phantom stock-out**: the stock exists only on paper. It happens because:
-
-- **Records are not reconciled with physical counts often enough**, so wrong records keep driving replenishment.
-- **Shelf and backroom stock are not tracked separately**, so an empty shelf with stock in the backroom looks the same as stock that is really missing.
-- **Sales, returns, transfers and write-offs are posted late or wrongly**, so the record slowly drifts away from reality.
-
-Most inventory screens show only one number, the system record, so an empty shelf still looks fine.
-
-## What STOCKSENTRY does
-
-For every product it compares **three numbers**:
-
-| Number | Where it comes from |
+| Dev window, 13 labelled stores, official `evaluate.py` | |
 |---|---|
-| **System record** | What the inventory system believes is in stock |
-| **Expected stock** | What the period's transactions say should be there |
-| **Physical count** | Shelf + backroom, counted by staff |
+| **precision@20 (primary)** | **0.520**, against 0.396 for the official baseline (+31%) |
+| best possible (ceiling) | 0.866 |
+| row recall / episode recall | 0.532 / 0.313 (baseline: 0.405 / 0.199) |
+| flags wasted on delisted decoys | 0.24% (baseline: 5.2%) |
+| stretch: type accuracy | 0.808 (phantom 0.90, misplaced 0.42, delisted 0.98) |
+| margin recovered per year, whole chain | about Rs 29.6 lakh (revenue about Rs 1.96 crore), arithmetic in section 6 |
+| no-look-ahead audit | lists rebuilt from as-of copies cut at 2026-09-02 and 2026-09-15 are **identical** to the submission |
 
-From those three numbers it:
+The dev score is honest: each dev store is scored by a model that never saw that store, just as the hidden test stores are.
 
-1. **Names the cause.** Each product gets one of 8 findings: suspected phantom stock-out, replenish from backroom, record error, unaccounted stock, ledger anomaly, genuine stock-out, low shelf cover or no discrepancy. Each finding comes with a recommended action, such as "move stock to the shelf", "fix the record" or "investigate a loss".
-2. **Ranks what to count first** with a transparent 0–100 priority score built from five visible factors.
-3. **Tracks every alert** from *open* to *investigating* to *resolved*, recording what the recount showed: stock found, record corrected, loss confirmed or no discrepancy.
-4. **Keeps history.** Each uploaded count is a snapshot, so trends over weeks are visible and older alerts stay as a read-only audit trail.
+## 1. Quick start
 
-Every result can be traced back to the rules and the numbers in the uploaded file. There is no black-box model.
+**Requirements:** Python 3.12 or 3.13 (the pinned libraries need 3.12+), Node 22 for the web app.
 
-## Try it in 2 minutes
+**Data:** put the pack's files (`daily_sales_inventory.parquet`, `store_master.csv`, `sku_master.csv`, `promotion_calendar.csv`, `holiday_calendar.csv`, `dev_labels.csv`, `dev_truth.csv`) in `FULL_CODE/data/`. They are not in git. Or point `STOCKSENTRY_DATA` at the folder. There are no downloaded models: the two small LightGBM models are trained by the command below in about a minute.
 
-On the [live demo](https://stocksentry-1j7i.onrender.com):
+**Reproduce the submission (one line):**
 
-1. **Landing page → "Try it on one product".** Pick *Coffee 200g* or *Toned Milk 1L* and change the shelf or backroom counts with the − and + buttons. The result updates live from the same engine the dashboard uses.
-2. **Open Dashboard.** The overview shows 44 synthetic products, 14 needing verification, 4 high-priority phantom suspects and about ₹29,554 of stock on record but not located.
-3. **Click "Review" on Toned Milk 1L.** The panel shows the recommended action, where the stock is, why it was flagged, the score breakdown and the full reconciliation ledger.
-4. **Start investigation, then Resolve** with what the recount found. The alert moves through the workflow and the KPIs update.
-5. **Detection Centre** shows the formula, the 8 rules in order, the scoring table, and 10 labelled test scenarios with the finding each one was designed for and whether the engine produced it.
-6. **Reports → Export** downloads the discrepancy report as a CSV.
-7. **Inventory → Import new count** lets you upload your own CSV. Use the sample files from the import panel, including a deliberately broken one that shows every validation message.
-
-## Screenshots
-
-| Landing page | Interactive demo |
-|---|---|
-| ![Landing page with the headline "Your inventory says it's there. Is it really?" and a live dashboard preview](docs/screenshots/landing_page.png) | ![Demo: Coffee 200g with an empty shelf and 42 units in the backroom, analysed as unaccounted stock with a recommended action](docs/screenshots/demo.png) |
-| **Product detail** | **Detection Centre** |
-| ![Product detail panel for Toned Milk 1L: suspected phantom stock-out, High 100, recommended action, stock position and explanation](docs/screenshots/product_detail.png) | ![Detection Centre: the reconciliation formula and the 8 classification rules in order](docs/screenshots/detection_centre.png) |
-
-The dashboard also works on tablets and phones:
-
-<img src="docs/screenshots/dashboard_mobile.png" alt="Overview dashboard on a phone" width="260">
-
-## Features
-
-**Detection**
-- Reconciles every product: expected stock from transactions vs the system record vs the physical count.
-- Separates shelf and backroom, so an empty shelf with backroom stock becomes a *replenish* task, not a loss.
-- 8 findings, checked in a fixed order, each with a plain-language explanation and recommended action.
-- 0–100 priority score from five capped factors: empty shelf, stock not located, size of the gap, sales speed and value at risk.
-- Adjustable tolerance and priority thresholds; changing them re-scores the current snapshot.
-
-**Workflow**
-- "Verify first" queue of the highest-priority alerts.
-- Week-over-week change on the dashboard figures ("Up 7 flagged since 23 Nov").
-- **Recurring** tag for products flagged in 3 of the last 4 snapshots, and **New** for products flagged for the first time since the previous count.
-- A product history chart in every product panel: system record against counted stock across recent snapshots, so a one-off miscount is easy to tell from a real, ongoing gap.
-- Alert lifecycle: open → investigating → resolved (with outcome and note) → reopen if needed.
-- Weekly snapshots with a discrepancy trend chart; alerts on older snapshots are kept read-only as history.
-
-**Data in and out**
-- CSV import with strict validation: wrong file type, missing columns, empty files, bad values and duplicate product IDs are rejected with row numbers, never silently dropped.
-- Flexible headers (`Product ID`, `product_id`, comma, semicolon or tab separated, UTF-8 or UTF-16).
-- CSV exports: discrepancy report (filterable), all products, snapshot history, protected against spreadsheet formula injection.
-
-**Interface**
-- Overview, Inventory, Detection Centre, Alerts, Reports and Settings pages, plus a landing page with a live demo.
-- Comfortable and Compact density, a collapsible menu, global search, keyboard-accessible dialogs, and reduced-motion support.
-- Requests time out after 15 seconds with a clear "Try again" message instead of loading forever.
-- Responsive from phone to wide desktop.
-
-**Engineering**
-- 157 backend tests (80 of them security tests) and 25 frontend tests.
-- Security headers, rate limits, size limits and input validation, documented in `docs/SECURITY_REPORT.md`.
-- Deployed as one Docker service: FastAPI serves both the API and the built React app.
-
-## How detection works
-
-**Reconcile**
-
-```
-Expected stock = opening + received + valid returns − sold − transfers out − recorded adjustments
+```bash
+pip install -r FULL_CODE/detector/requirements.txt && python FULL_CODE/detector/run_pipeline.py
 ```
 
-**Classify** (checked in order, first match wins; `tolerance` from Settings, default 0):
+This writes `submission/R1_predictions.csv` (test window) and `submission/R1_predictions_dev.csv` (honest dev lists), in about 4.5 minutes (about 1 minute with `--no-dev`). With the pinned versions the output is byte-identical (checked on Python 3.12 and 3.13).
 
-1. Shelf = 0, backroom = 0, record > 0 → **Suspected phantom stock-out**
-2. Record = 0 and count = 0 → **Genuine stock-out** (reorder, no alert)
-3. Count ≠ record, but count = expected → **Record error** (stock is fine, record is wrong)
-4. Count < record, not explained by transactions → **Unaccounted stock**
-5. Count > record unexplained, or record ≠ expected, or expected < 0 → **Ledger anomaly**
-6. Shelf = 0, backroom > 0 → **Replenish from backroom**
-7. Shelf < one day of sales, backroom > 0 → **Low shelf cover**
-8. Otherwise → **No discrepancy**
+**Everything else:**
 
-An empty shelf alone is never treated as missing stock. Every finding is a *possible* discrepancy until a person resolves the alert with the outcome of the physical check.
+```bash
+python FULL_CODE/detector/tools/evaluate.py --submission submission/R1_predictions_dev.csv --truth FULL_CODE/data/dev_truth.csv
+python FULL_CODE/detector/tools/asof_check.py --asof 2026-09-15     # the jury's no-look-ahead test, automated
+python FULL_CODE/detector/run_pipeline.py --asof 2026-09-20         # lists from an as-of copy of the main table
+python FULL_CODE/detector/tools/dev_report.py                       # metrics.json + impact.json (rupees, arithmetic shown)
+python FULL_CODE/detector/tools/plot_shelf.py --store STR-0XRP --date 2026-09-10 --rank 3   # sales-vs-stock chart
+python FULL_CODE/detector/tools/build_bundle.py                     # refresh the web app's data bundle after a new run
+python FULL_CODE/detector/tools/package_submission.py               # builds Ze2k26040_R1.zip from a fresh clone, with checks
+python -m pytest FULL_CODE/detector/tests -q                        # no-look-ahead and format tests
 
-**Score** (0–100, the capped sum of five factors):
+# web app: API
+cd FULL_CODE/backend && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000   # docs at /docs
+python -m pytest -q                                                 # 165 backend tests
+# web app: frontend (in another terminal)
+cd FULL_CODE/frontend && npm ci && npm run dev                      # http://localhost:5173
+```
 
-| Factor | Max | Awarded when |
+On first start the API loads the R1 bundle (`FULL_CODE/backend/r1_bundle`, 10 MB, built from the pack) into SQLite in about 30 seconds. Deployment (API on Render, frontend on Vercel) is in [`FULL_CODE/docs/DEPLOY.md`](FULL_CODE/docs/DEPLOY.md).
+
+## 2. The problem in plain words
+
+The store system reorders an item only when its *recorded* stock runs low. If units are stolen, damaged, never received or put on the wrong shelf, the record stays high. The item is never reordered, the shelf stays empty, and sales quietly drop to zero. Nobody notices, because nothing ever shows as out of stock.
+
+The data has no cameras, RFID or staff records. It has only daily sales and the system's on-hand figure. So the task is to find, from those two series alone, the shelves whose record is almost certainly wrong, and to rank them within a budget of 20 checks per store per day.
+
+**Assumptions we make (and test):**
+1. A run of zero-sales days is only suspicious *relative to that item in that store*. One slow mover legitimately goes 20 days without a sale. A fast mover going 3 days without one is a red flag. We do not use one fixed N. The model learns how surprising each run is (see the survival and log-probability features).
+2. Demand is roughly stable from week to week, except around promotions, festivals and store closures. These are modelled explicitly.
+3. The monthly stock count (day 1 or 2 of each month) resets the system to the truth. A count that corrects a shelf downward is a measured shrink event, and shelves that lost stock before tend to lose it again.
+4. A chain-wide stop of one SKU in many stores at once is a delisting decision, not a wrong shelf.
+5. The manager can check 20 shelves a day. Every list respects that budget.
+
+
+## 3. Architecture
+
+```
+FULL_CODE/data/ (pack files, not in git)
+      |
+      v
+FULL_CODE/detector/   causal features -> LightGBM detector + type classifier -> ranked lists, reasons
+      |  run_pipeline.py -> submission/R1_predictions.csv
+      |  tools/build_bundle.py -> FULL_CODE/backend/r1_bundle/ (10 MB)
+      v
+FULL_CODE/backend/    FastAPI + SQLAlchemy (SQLite or PostgreSQL), sign-in with roles
+      |  /api/r1/...   lists, chain view, shelf charts, shelf checks, stock entries, evidence reports
+      |  /api/...      the original snapshot reconciliation (CSV import, alerts, reports)
+      v
+FULL_CODE/frontend/   React + TypeScript + Vite (deployed on Vercel)
+```
+
+**The detector decides where to look; the rule engine decides what a count means.** The detector ranks shelves from sales and system stock alone, because that is all R1 provides. When a manager counts a flagged shelf (shelf and backroom), the original STOCKSENTRY reconciliation engine (`backend/app/reconciliation.py`, `detection.py`) classifies the count. Nothing on the shelf or in the backroom means phantom: on-hand is set to the count and a reorder in whole cases is suggested. An empty shelf with a stocked backroom means misplaced: stock moves back to the shelf. A count that differs from the record is corrected with a stock entry.
+
+## 4. Method
+
+### 4.1 Features: what the store knows at the end of day d-1
+
+For the list of day *d*, every feature is computed from rows up to and including *d-1*. The code reads the table into a dense day x shelf matrix and makes a single forward pass, so there are no whole-table statistics and no peeking. 74 features are computed for every shelf that shows stock, in five families:
+
+| Family | Examples | Why |
 |---|---|---|
-| Shelf availability | 35 | Shelf empty while record > 0 (15 if under one day of cover) |
-| Stock not located | 15 | Nothing in the backroom either |
-| Discrepancy size | 25 | Largest of \|record − count\| and \|record − expected\|, relative to stock size |
-| Sales velocity | 15 | Full at ≥ 10 units/day (only if another factor scored) |
-| Value at risk | 10 | Full at ≥ 5,000 of stock on record but not located |
+| **A. Demand surprise** | days without a sale (store closures skipped), usual sales before the run began, `log P(zero run)` from the item's own share of zero days, **empirical survival**: the share of this shelf's past zero runs (last 365 days) that lasted this long, longest gap in the past 6 months, zero sales despite a promotion | A gap is only suspicious for *this* item |
+| **B. Stock behaviour** | on-hand frozen for k days, days of cover, on-hand relative to the shelf's learned reorder point, **a delivery that arrived but has not sold a single unit since**, days since the last delivery vs the usual delivery cycle | Phantom stock above the reorder point never triggers a delivery. Misplaced stock looks like "delivery in, sales stop" |
+| **C. Shrink memory** | units corrected down at past monthly counts (shelf and store), days since the last count, expected invisible gap since the count | Counts are free, measured shrink labels in the unlabelled history |
+| **D. Peer comparison** | share of other stores where the same SKU has also stopped selling, the SKU's sales trend in other stores | A stop everywhere at once means delisted: do not waste a check on it |
+| **E. Context** | store closed, store sales trend, day of week and month, holiday, price, margin, category, format | Calendar and catalogue facts, all known in advance |
 
-High ≥ 70, Medium ≥ 40, Low > 0 (editable in Settings). The score is a **ranking aid** for deciding what to count first. It is not a validated probability of loss.
+### 4.2 Model
 
-**Worked example** (from the demo data):
+* **Detector:** LightGBM binary classifier (7-leaf trees, 1,200 rounds at learning rate 0.03), trained on the 667,940 dev-window shelf-days of the 13 labelled stores. Positives are phantom and misplaced; delisted counts as negative. The top 20 by probability are the list, and the probability is the `confidence` column. Its average (0.49 on the dev lists) is close to the measured precision (0.52), so the number means what it says.
+* **Typer (stretch):** a 3-class LightGBM classifier on the labelled shelf-days writes `predicted_type`.
+* **Why small trees:** in leave-stores-out validation, deeper or longer-trained models scored *worse* on unseen stores (0.50 to 0.51, against 0.52). They learned store quirks instead of shelf behaviour.
+* **Reasons:** a deterministic template reads the same features. Example: *"No sales for 5 days while system shows 37 units; usually sells about 2.0 per day; a 24-unit delivery 4 days ago has not sold at all; longest earlier gap in 6 months was 4 days; check backroom and nearby aisles"*.
 
-| | Value |
-|---|---|
-| Input | Toned Milk 1L: opening 164, received 26, returns 2, sold 98, transfers 0, adjustments 4; record 90; shelf 0; backroom 0; ₹58 each |
-| Expected | 164 + 26 + 2 − 98 − 0 − 4 = **90**, the same as the record, so the transactions agree |
-| Count | 0 + 0 = **0**, so 90 units are on record but not located |
-| Finding | Shelf and backroom empty, record > 0 → **Suspected phantom stock-out** |
-| Score | 35 + 15 + 25 + 15 + 10 = **100 → High** |
-| Action | Count every location. If nothing is found, set the record from 90 to 0 so replenishment triggers, then reorder. |
+### 4.3 Validation
 
----
+The leaderboard scores **different stores** from the ones with labels. So we validate the same way: the 13 dev stores are split into 5 groups, and each group is scored by a model trained on the other groups only. `submission/R1_predictions_dev.csv` holds exactly these out-of-store lists. Results by format: Hyper 0.542, Market 0.527, Express 0.486. Express stores are hardest because they have fewer and slower lines. The final test model is trained on all 13 stores.
 
-## Architecture and tech stack
+### 4.4 No look-ahead (rules 6 to 8)
 
-```
- Browser (React app)  ──/api──▶  FastAPI  ──▶  reconciliation.py  (expected stock)
-   landing page                      │          detection.py       (findings, score, explanation)
-   dashboard pages                   │
-                                     └──▶  SQLAlchemy ──▶ SQLite  (snapshots, items, alerts, settings)
- In production one Docker container serves both the built React app and the API from one URL.
-```
+* Features for day *d* use rows up to *d-1* only. `FULL_CODE/detector/tests/test_no_lookahead.py` recomputes every feature on copies of the table cut at three dates and requires **bit-identical** values.
+* `FULL_CODE/detector/tools/asof_check.py` does what the jury does. It cuts the main table, reruns the whole pipeline, and compares the lists. Cuts at 2026-09-02 and 2026-09-15 reproduce the submitted rows exactly: same SKUs, ranks, confidences, reasons and types (`FULL_CODE/detector/artifacts/asof_audit.json`).
+* On a copy that ends earlier, the pipeline writes lists for every window day whose *d-1* is in the data, and an empty file with a header if there are none.
+* Training is deterministic (fixed seed, `deterministic=True`, fixed thread count).
+* Holidays are a published calendar and the date is known in advance. Promotion flags are used up to *d-1* only.
 
-| Layer | Tools | Why |
+## 5. How the list behaves from day to day
+
+Labels persist until the shelf is fixed, so the official list repeats a shelf for as long as the evidence holds. On dev, 80% of today's list was also on yesterday's list, about 4 new shelves join each day, and a flagged shelf is listed for a median of 3 days. In real use a manager fixes a shelf once. So the API also offers a `fresh` list mode. Shelves already checked in the last 7 days are rotated out, ranks 21 to 40 (kept as a reserve) move up, and each row is marked `new_today`. The submission uses the official ranking, because that is what the metric measures.
+
+## 6. Rupees recovered per year (from `FULL_CODE/detector/artifacts/impact.json`)
+
+* Lost sales on a wrong shelf = the item's average daily units in the 28 days before the episode began, multiplied by the unit margin (or price).
+* The leak in the dev window (13 stores, 91 days): 23,156 wrong shelf-days, Rs 43.2 lakh of revenue and Rs 6.68 lakh of margin.
+* A shelf is "recovered" from the day after it first appears in that store's top 20. The flag day itself is not counted.
+* StockSentry recovers Rs 3,84,284 of margin in the window. **Per year for the chain: Rs 3,84,284 x (365/91 days x 25/13 stores = 7.713) = about Rs 29.6 lakh of margin, or about Rs 1.96 crore of revenue.** That is 59% of the leak.
+* The baseline recovers about Rs 23.1 lakh of margin per year, so StockSentry adds about Rs 6.6 lakh per year of margin over it.
+* This covers only the 800 tracked packaged SKUs. It claims no basket or loyalty effects, and it assumes June to September is typical (festive months are probably higher).
+
+## 7. Stretch: phantom vs misplaced vs delisted
+
+The three have different signal shapes, and the typer learns them:
+* **Phantom:** sales stop, on-hand freezes, often with a history of downward count corrections. It ends at a delivery or at the monthly count, when on-hand drops, often to 0.
+* **Misplaced:** stock *arrives* (on-hand jumps by whole cases), then sales stop at once. It ends when sales resume with no delivery.
+* **Delisted:** the same SKU stops in many stores on the same day, and no delivery follows. It ends with a write-off to 0.
+
+Accuracy: phantom 0.90, delisted 0.98, misplaced 0.42 (misplaced is often confused with phantom while it is happening). Only 0.24% of flags are spent on delisted decoys.
+
+
+## 8. Web app and API
+
+**Database tables** (`backend/app/models_r1.py`, plus the original `models.py`): `stores`, `skus`, `daily_inventory` (keyed by store, SKU and date, so a shelf's history is one range read), `dev_labels` (public dev labels, shown on dev-store charts only), `model_runs`, `shelf_flags` (ranks 1-20 plus 20 reserve candidates), `stock_entries` (the on-hand ledger), `shelf_checks` (each verdict, with the rule engine's finding), `users`.
+
+| Endpoint | Who | Purpose |
 |---|---|---|
-| Frontend | React 18 + TypeScript, Vite, Tailwind CSS, Recharts, React Router; GSAP and Lenis for the landing page | Typed UI, fast builds, consistent design tokens |
-| Backend | Python 3.11+, FastAPI, Pydantic 2, Pandas, SQLAlchemy 2 | Validated API, robust CSV parsing, one language for the logic |
-| Database | SQLite (one file, created automatically) | Zero setup for a prototype |
-| Tests | Pytest, Vitest + React Testing Library | 157 backend + 25 frontend tests |
-| Hosting | Docker on Render (free plan) | One service, one URL |
+| `POST /api/auth/login`, `GET /api/auth/me` | anyone / signed in | sign in (JWT bearer token) |
+| `GET/POST /api/auth/users` | admin | manage accounts and roles |
+| `GET /api/r1/stores/{id}/lists/{date}?mode=official\|fresh` | reader* | the morning list |
+| `GET /api/r1/chain/{date}` | reader*, not store managers | one line per store |
+| `GET /api/r1/stores/{id}/skus/{sku}/series?end=&days=` | reader* | sales-vs-stock chart data with deliveries, count corrections, flags, checks |
+| `POST /api/r1/shelf-checks` | signed in | record counts or an outcome; corrects the record |
+| `POST/GET /api/r1/stock-entries` | signed in | the stock-entry ledger |
+| `GET /api/r1/reports/{dev-score\|impact\|asof-audit\|feature-importance}` | reader* | evidence for the jury |
+| `/api/summary`, `/api/items`, `/api/upload`, `/api/alerts/...`, `/api/reports/...` | reader* / signed in for writes | the original snapshot reconciliation |
 
-No paid APIs, no cloud services, no sign-in. More detail is in `docs/ARCHITECTURE.md`.
+*reader: signed-in users, or anyone when `STOCKSENTRY_PUBLIC_READ=true` (on for the judge demo, off by default in production). Store managers only see and change their own store.
 
----
+## 9. Security
 
-## Run it locally
+* **Sign-in:** passwords hashed with scrypt and a per-user salt. Short-lived JWT bearer tokens (8 hours by default); a header rather than a cookie, because the frontend and the API are on different sites. A wrong email and a wrong password get the same answer in the same time.
+* **Roles:** admin, area manager, store manager (one store only). Every write needs a signed-in user. Clearing data and changing settings need an admin.
+* **Production start-up refuses unsafe settings:** a missing or short `STOCKSENTRY_JWT_SECRET`, a CORS origin of `*` or plain http, or a short admin password.
+* **Kept from the original app:** security headers (CSP, HSTS, nosniff, frame-ancestors none), per-visitor rate limits (sign-in: 10 tries per 5 minutes), body size limits, strict input validation (ids are pattern-checked before any query), formula-safe CSV exports, no stack traces, a non-root container.
+* **Data:** all data is synthetic. Hidden test labels are never used, and the API never serves labels for test stores. Reasons describe stock, never people: "units missing" is never phrased as theft.
 
-The live demo is the quickest way to see STOCKSENTRY. Run it locally to review the code, run the tests, or keep your own data (the free hosting resets data on restart).
+## 10. Responsibility and limits
 
-**You need:** Python 3.11+ (`python --version`) and Node.js 20.19+ with npm (`node --version`).
+* The budget is respected (never more than 20 checks a day), and every flag carries a reason the manager can check against the chart and overrule.
+* Fairness across formats is reported: Express stores score lower (0.49 against 0.54 for Hypers), so managers there should expect more false alarms.
+* The model learned from 3 months of summer labels. Retrain after the festive season. Confidence is a ranking score that is roughly calibrated on dev (mean 0.49 against a measured precision of 0.52), not a guarantee.
+* The free hosting tier sleeps when idle and does not keep data written there across restarts unless `STOCKSENTRY_DB_URL` points to PostgreSQL (see DEPLOY.md).
 
-### Option A: one window (simplest)
-
-The backend serves the built website, so only one server is needed.
-
-**Windows (PowerShell):**
-```powershell
-cd STOCKSENTRY\frontend
-npm install
-npm run build
-cd ..\backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --port 8000
-```
-
-**macOS / Linux:**
-```bash
-cd STOCKSENTRY/frontend && npm install && npm run build
-cd ../backend
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --port 8000
-```
-
-Open <http://localhost:8000>. On first start the database file `backend/stocksentry.db` is created and the synthetic demo data (four weekly snapshots) is loaded automatically. <http://localhost:8000/api/health> should return `{"status":"ok"}`, and the interactive API docs are at <http://localhost:8000/docs>.
-
-### Option B: development mode (live reload)
-
-Terminal 1, backend:
-```bash
-cd backend
-.venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
-uvicorn app.main:app --reload --port 8000
-```
-
-Terminal 2, frontend:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open <http://localhost:5173>. Vite forwards every `/api/...` call to the backend on port 8000.
-
-### Option C: Docker
-
-```bash
-docker build -t stocksentry .
-docker run -p 8000:8000 stocksentry
-```
-Then open <http://localhost:8000>.
-
-**Common problems on Windows**
-- *"running scripts is disabled"* when activating the venv: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
-- *"pip is not recognised"*: use `python -m pip ...`.
-- *"only one usage of each socket address"*: port 8000 is busy, so use `--port 8010` and open that port instead.
-
-To start with an empty database, set `STOCKSENTRY_SEED_DEMO=false` before starting. All settings are listed under [Security](#security).
-
----
-
-## Using the app
-
-| Screen | What it does |
-|---|---|
-| **Landing page** (`/`) | Product introduction: live dashboard preview, the phantom stock-out problem, workflow, capabilities, interactive demo and tech stack. Details in `docs/LANDING_PAGE.md` |
-| **Demo** (`/demo`) | The interactive demonstration on its own. Runs the real engine through `POST /api/analyse`; nothing is saved |
-| **Overview** (`/overview`) | KPI strip, "Verify first" queue, priority distribution (click a bar to open the filtered alerts), discrepancy trend across snapshots, inventory health by finding, flagged products table |
-| **Inventory** | Every product with search, finding and priority filters, the stock-position bar, CSV import and export |
-| **Detection Centre** | The reconciliation formula, the classification rules in order, the scoring factors, the labelled test scenarios (pass/fail), snapshot history, re-run analysis |
-| **Alerts** | Filter by status and priority, search, open a product to investigate and resolve |
-| **Reports** | CSV exports: discrepancy report (filtered), all products, snapshot history |
-| **Settings** | Count tolerance, priority thresholds, currency; restore demo data; clear all data |
-
-Clicking any product opens the detail panel: recommended action, where the stock is, why it was flagged, the score breakdown, and the reconciliation ledger. From there you can **Start investigation**, **Resolve** (choose what the count showed: stock found, record corrected, loss confirmed, no discrepancy on recount), or **Reopen**.
-
-There is **no login** in this prototype. Every visitor shares the same demo store.
-
----
-
-## CSV upload
-
-Inventory → **Import new count** → choose a `.csv` file → set the count date → **Upload and analyse**.
-
-Required columns (header names are case-insensitive; spaces are fine, so `Product ID` works):
-
-| Column | Meaning |
-|---|---|
-| `product_id` | Unique SKU (one row per product) |
-| `product_name` | Display name |
-| `opening_stock` | Units at the start of the period |
-| `stock_received` | Units received |
-| `units_sold` | Units sold |
-| `returns` | Valid customer returns put back into stock |
-| `transfers_out` | Units sent to other stores or warehouses |
-| `recorded_stock` | What the inventory system shows now |
-| `shelf_count` | Units counted on the shelf |
-| `backroom_count` | Units counted in the backroom |
-
-Optional: `category`, `unit_price` (for value-at-risk estimates), `adjustments` (recorded write-offs, positive numbers reduce stock), `period_days` (default 7), `scenario` (free-text label).
-
-Validation rules:
-- Wrong file type, empty file, or missing required columns → the whole file is rejected with a message.
-- Missing values, text in number fields, fractions, negative counts → that row is rejected and listed with its row number.
-- Duplicate `product_id` → **all** copies are rejected (the app cannot know which one is right).
-- Valid rows are imported; rejected rows are reported, never silently dropped.
-- The count date cannot be earlier than the current snapshot.
-
-Sample files (download them from the import panel too):
-- `backend/sample_inventory.csv`: latest synthetic snapshot, 44 products, includes test scenarios TS-01 to TS-10
-- `backend/sample_data/week_1.csv` … `week_3.csv`: earlier synthetic snapshots for the trend chart
-- `backend/sample_data/invalid_inventory.csv`: deliberately broken file that triggers every validation message
-
-To regenerate the synthetic data: `cd backend && python scripts/generate_sample_data.py`.
-
----
-
-## Testing
-
-```bash
-cd backend
-pytest -q          # 157 backend tests (80 of them security tests)
-
-cd ../frontend
-npm test           # 25 frontend tests (Vitest + React Testing Library)
-```
-
-The backend tests cover: the reconciliation formula, normal stock, empty shelf with positive record, backroom-only stock, record mismatch, unaccounted stock, negative ledger, zero inventory, invalid CSV (type, columns, empty), missing and invalid values, duplicate product IDs, high-priority generation, score bounds, tolerance, alert investigate/resolve/reopen, outcome and note rules, locked alerts on old snapshots, CSV exports, settings re-scoring, and that every labelled demo scenario produces its designed finding.
-
-Frontend checks: `npm test`, `npm run typecheck` and `npm run build`. A full audit report is in `docs/AUDIT_REPORT.md`, and the security audit is in `docs/SECURITY_REPORT.md`.
-
-To test the detection engine by hand, open **Detection Centre → Labelled test scenarios**: each TS row shows the finding it was designed for and whether the engine produced it.
-
----
-
-## Resetting demo data
-
-- In the app: **Settings → Restore demo data** (or **Clear all data** for an empty start).
-- From the API: `POST /api/demo/reset` or `POST /api/demo/clear`.
-- Or delete `backend/stocksentry.db` and restart the backend.
-
----
-
-## API reference
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | Liveness check |
-| GET | `/api/summary` | KPIs and distributions for the current snapshot |
-| GET | `/api/items` | All products of the current snapshot with results and alert state |
-| GET | `/api/items/{id}` | One product |
-| GET | `/api/items/{id}/history` | The same product in up to 8 snapshots, oldest first |
-| GET | `/api/runs` | All snapshots with totals (trend chart) |
-| POST | `/api/analyse` | Analyse one product row without saving (landing-page demo) |
-| POST | `/api/upload` | Multipart `file` + `snapshot_date`; validates, analyses, stores |
-| PATCH | `/api/alerts/{id}` | `{status, resolution?, note}` |
-| POST | `/api/analysis/rerun` | Re-score the current snapshot |
-| GET / PUT | `/api/settings` | Tolerance, thresholds, currency |
-| GET | `/api/reports/discrepancies.csv` | `?priority=High&status=open&include_all=true` |
-| GET | `/api/reports/runs.csv` | Snapshot history |
-| GET | `/api/sample-csv`, `/api/sample-csv/invalid` | Sample downloads |
-| POST | `/api/demo/reset`, `/api/demo/clear` | Demo data control |
-
----
-
-## Project structure
+## 11. Project layout
 
 ```
-STOCKSENTRY/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              FastAPI app, startup, error handlers, static site
-│   │   ├── config.py            Validated settings from environment variables
-│   │   ├── security.py          Security headers, rate limits, file protection
-│   │   ├── database.py          SQLite engine and session
-│   │   ├── models.py            AnalysisRun, InventoryItem, Alert, Setting
-│   │   ├── schemas.py           Pydantic request/response models
-│   │   ├── reconciliation.py    Expected-stock arithmetic (pure functions)
-│   │   ├── detection.py         Classification, scoring, explanations
-│   │   ├── routes/              inventory, alerts, dashboard, reports
-│   │   └── services/            csv_import, analysis, demo
-│   ├── scripts/generate_sample_data.py
-│   ├── sample_data/             week_1..3.csv, invalid_inventory.csv
-│   ├── sample_inventory.csv
-│   ├── tests/                   test_detection, test_api, test_audit, test_security
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── landing/             Landing page sections and the interactive demo
-│   │   ├── pages/               Overview, Inventory, DetectionCentre, Alerts, Reports, Settings
-│   │   ├── components/          Badges, Charts, InventoryTable, ItemDrawer, StockBar, UploadPanel, Common
-│   │   ├── hooks/               useInventoryData (single data store), useToast, usePersistentState
-│   │   ├── layouts/AppLayout.tsx
-│   │   ├── services/api.ts
-│   │   ├── types/  utils/
-│   └── package.json, vite.config.ts, tailwind.config.js
-├── Dockerfile, render.yaml      One-service deployment
-└── docs/                        Architecture, security and audit reports, presentation material, screenshots
+README.md
+submission/R1_predictions.csv          test lists (the scored file)
+submission/R1_predictions_dev.csv      honest dev lists (leave-stores-out)
+FULL_CODE/
+  detector/     stocksentry package, run_pipeline.py, tools/ (official evaluate.py and baseline.py unchanged), tests/, artifacts/
+  backend/      FastAPI app (app/), r1_bundle/ (data for the web app), tests/
+  frontend/     React app, vercel.json
+  deploy/       Dockerfile for Render, render.yaml
+  docs/         DEPLOY.md, earlier design docs (APP_README_v1.md describes the first, snapshot-only version)
+  data/         (not in git) put the pack's data files here
 ```
 
-## Deploying online (Render, free)
+## 12. AI use and credits
 
-The `Dockerfile` builds the React app and serves it from FastAPI, so the whole product is **one web service with one URL**. The live demo above was deployed this way.
-
-1. Push the repository to GitHub.
-2. Sign in at <https://render.com>.
-3. **New → Web Service.** Either connect GitHub and pick the repository, or open the **Public Git Repository** tab and paste the repository URL.
-4. Settings: Language **Docker**, Branch `main`, Region of your choice, Instance type **Free**. Under **Advanced**, set Health Check Path to `/api/health`. (Or use **New → Blueprint**, which reads `render.yaml`.)
-5. Click **Deploy Web Service**, wait about 5 minutes, and open the `https://….onrender.com` link.
-
-Free-plan behaviour to know:
-- The service sleeps after about 15 minutes without visits; the next visit takes about a minute to wake it.
-- SQLite lives on the container's temporary disk. Each restart or redeploy starts again from the synthetic demo data, so uploads and alert changes do not persist. That's fine for a demo; real use needs a persistent disk or PostgreSQL.
-- After a public demo, set the environment variable `STOCKSENTRY_DEMO_CONTROLS=false` so visitors cannot reset or clear the data.
-
-## Security
-
-STOCKSENTRY has no sign-in by design. What protects it (details and test evidence in `docs/SECURITY_REPORT.md`):
-
-- Security headers on every response: Content-Security-Policy (no inline scripts, no framing), `nosniff`, Referrer-Policy, Permissions-Policy, HSTS in production.
-- Per-visitor rate limits (HTTP 429): uploads 10/min, exports 30/min, settings and data resets 20/min, landing demo 120/min, other API reads 600/min.
-- Size limits enforced while the body streams in: 2 MB per CSV, 64 KB for JSON requests.
-- Strict validation of CSV files and JSON bodies (types, ranges, text length, control characters, unknown fields refused).
-- Exported CSVs neutralise spreadsheet formulas (`=`, `+`, `-`, `@`).
-- The web server never serves dot-files, databases, logs, source maps or source code.
-- Configuration is validated at start-up; production mode turns off `/docs`, refuses `*` and non-https CORS origins, and the Docker image runs as a non-root user.
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `STOCKSENTRY_ENV` | `development` | `production` adds HSTS, hides `/docs`, requires https CORS origins (the Docker image sets this) |
-| `STOCKSENTRY_DB_URL` | `backend/stocksentry.db` | SQLite file (must start with `sqlite:///`) |
-| `STOCKSENTRY_SEED_DEMO` | `true` | Load synthetic demo data into an empty database |
-| `STOCKSENTRY_DEMO_CONTROLS` | `true` | Allow "Restore demo data" and "Clear data"; set `false` on a public site |
-| `STOCKSENTRY_CORS_ORIGINS` | Vite dev ports (none in production) | Other sites allowed to call the API; never `*` |
-| `STOCKSENTRY_RATE_LIMIT` | `true` | Request limits per visitor |
-| `STOCKSENTRY_API_DOCS` | on in development | Interactive API docs at `/docs` |
-
-There are no API keys or passwords anywhere in the project. Set variables in your shell or on the host (Render → Environment); the app does not read a `.env` file itself.
-
-## Limitations and next steps
-
-**Limitations**
-- Prototype only: no authentication by design, single store, single shared database. Anyone with the deployed link can upload, change alert statuses and (unless `STOCKSENTRY_DEMO_CONTROLS=false`) reset the demo data. Rate limits slow abuse but do not prevent it.
-- Detection depends on a physical count being uploaded; it does not count stock itself.
-- Thresholds and score weights are reasoned defaults, not calibrated on real store data.
-- Alerts belong to one snapshot; a new upload starts a fresh set of alerts (older alerts stay as history and are read-only).
-
-**Next steps**
-- Pilot in one store with real weekly counts, record each alert outcome, and tune the score weights and thresholds from those outcomes.
-- Read sales and receipts directly from the store's POS or ERP instead of CSV files.
-- Add sign-in, multiple stores and roles before real use, plus persistent storage with backups.
-
-## AI use and credits
-
-Built by a two-person team for ZENITH 2K26. Claude (Anthropic) was used to generate the code, tests, synthetic data and documentation drafts. The team reviewed, ran and tested the output. All demo data is synthetic and generated by `backend/scripts/generate_sample_data.py`.
+Built by team Ze2k26040 for ZENITH'26. Claude (Anthropic) was used to write code, tests and documentation drafts for both the original snapshot app and the R1 detector and merge. The team reviewed, ran and tested the output. All data is synthetic (TalentAP Mega Hackathon 2026); Saffron Retail Group and its brands are fictional.
