@@ -29,6 +29,8 @@ from app.models_r1 import ROLES, User
 
 audit = logging.getLogger("stocksentry.audit")
 ALGORITHM = "HS256"
+ISSUER = "stocksentry"
+AUDIENCE = "stocksentry-api"
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
 # A real hash of a random password: checked when the email is unknown, so a wrong
 # email and a wrong password take the same time (no account discovery by timing).
@@ -70,8 +72,8 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
 def create_token(user: User) -> tuple[str, int]:
     ttl = settings.token_minutes * 60
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user.id), "role": user.role, "store": user.store_id,
-               "iat": now, "exp": now + timedelta(seconds=ttl), "jti": secrets.token_hex(8)}
+    payload = {"sub": str(user.id), "role": user.role, "store": user.store_id, "iss": ISSUER, "aud": AUDIENCE,
+               "iat": int(now.timestamp()), "exp": now + timedelta(seconds=ttl), "jti": secrets.token_hex(8)}
     return jwt.encode(payload, settings.jwt_secret, algorithm=ALGORITHM), ttl
 
 
@@ -87,15 +89,32 @@ def current_user_optional(request: Request, db: Session = Depends(get_db)) -> Us
     if token is None:
         return None
     try:
-        data = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
+        data = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM], issuer=ISSUER, audience=AUDIENCE,
+                          options={"require": ["exp", "iat", "sub", "iss", "aud"]})
         user = db.get(User, int(data["sub"]))
-    except (jwt.PyJWTError, ValueError, KeyError):
+        issued = int(data["iat"])
+    except (jwt.PyJWTError, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=401, detail="Your sign-in has expired. Sign in again.",
                             headers={"WWW-Authenticate": "Bearer"}) from None
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="This account is no longer active.",
                             headers={"WWW-Authenticate": "Bearer"})
+    # A password change, role change or "sign out everywhere" ends every older token.
+    if user.tokens_valid_after is not None and issued < _epoch(user.tokens_valid_after):
+        raise HTTPException(status_code=401, detail="Your sign-in has expired. Sign in again.",
+                            headers={"WWW-Authenticate": "Bearer"})
     return user
+
+
+def _epoch(t: datetime) -> int:
+    if t.tzinfo is None:          # SQLite returns naive datetimes; they are stored in UTC
+        t = t.replace(tzinfo=timezone.utc)
+    return int(t.timestamp())
+
+
+def revoke_tokens(user: User) -> None:
+    """End every token issued before now (whole seconds, matching the token's iat)."""
+    user.tokens_valid_after = datetime.now(timezone.utc).replace(microsecond=0)
 
 
 def current_user(user: User | None = Depends(current_user_optional)) -> User:

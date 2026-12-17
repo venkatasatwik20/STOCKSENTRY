@@ -24,7 +24,8 @@ from app.config import settings
 from app.database import SessionLocal, engine, init_db
 
 log = logging.getLogger("stocksentry")
-CHUNK = 50_000
+CHUNK = 10_000      # rows per INSERT batch (small: Python row dicts are memory-hungry)
+BATCH = 20_000      # rows of daily_inventory held in memory at once
 
 
 def _records(df: pd.DataFrame) -> list[dict]:
@@ -34,6 +35,33 @@ def _records(df: pd.DataFrame) -> list[dict]:
 def _bulk(conn, table, df: pd.DataFrame) -> None:
     for i in range(0, len(df), CHUNK):
         conn.execute(insert(table), _records(df.iloc[i:i + CHUNK]))
+
+
+def _pg_copy(conn, table: str, cols: list[str]):
+    """On PostgreSQL return a writer that streams a batch with COPY (CSV), in the same
+    transaction; on SQLite return None (plain INSERTs are used)."""
+    if conn.dialect.name != "postgresql":
+        return None
+    raw = conn.connection.driver_connection          # the psycopg connection of this transaction
+    stmt = f"COPY {table} ({', '.join(cols)}) FROM STDIN WITH (FORMAT csv)"
+
+    def write(batch) -> None:
+        import io
+
+        import pyarrow as pa
+        import pyarrow.compute as pc
+        import pyarrow.csv as pacsv
+        date_col = batch.column("date")
+        if pa.types.is_timestamp(date_col.type):
+            date_col = pc.cast(date_col, pa.date32())
+        t = pa.table({"store_id": batch.column("store_id"), "sku_id": batch.column("sku_id"), "date": date_col,
+                      "units_sold": batch.column("units_sold"), "on_hand_eod": batch.column("on_hand_eod"),
+                      "on_promo": pc.cast(batch.column("on_promo"), pa.bool_())}).select(cols)
+        buf = io.BytesIO()
+        pacsv.write_csv(t, buf, pacsv.WriteOptions(include_header=False, quoting_style="needed"))
+        with raw.cursor() as cur, cur.copy(stmt) as cp:
+            cp.write(buf.getvalue())
+    return write
 
 
 def is_loaded(db: Session) -> bool:
@@ -57,17 +85,21 @@ def load_bundle(bundle: Path | None = None, replace: bool = False) -> dict:
             st["opening_date"] = st["opening_date"].dt.date
             _bulk(conn, m.Store.__table__, st)
             _bulk(conn, m.Sku.__table__, pd.read_csv(bundle / "skus.csv"))
-        # Streamed in batches: a few MB of memory even on a 512 MB host.
+        # Streamed in batches so the first load fits a 512 MB host.
         n_daily = 0
         pf = pq.ParquetFile(bundle / "daily_inventory.parquet")
         cols = ["store_id", "sku_id", "date", "units_sold", "on_hand_eod", "on_promo"]
-        for batch in pf.iter_batches(batch_size=CHUNK, columns=cols):
-            rows = batch.to_pylist()
-            for r in rows:
-                r["date"] = r["date"].date() if hasattr(r["date"], "date") else r["date"]
-                r["on_promo"] = bool(r["on_promo"])
-            conn.execute(insert(m.DailyInventory.__table__), rows)
-            n_daily += len(rows)
+        copy = _pg_copy(conn, "daily_inventory", cols)
+        for batch in pf.iter_batches(batch_size=BATCH, columns=cols):
+            if copy is not None:
+                copy(batch)
+            else:
+                rows = batch.to_pylist()
+                for r in rows:
+                    r["date"] = r["date"].date() if hasattr(r["date"], "date") else r["date"]
+                    r["on_promo"] = bool(r["on_promo"])
+                conn.execute(insert(m.DailyInventory.__table__), rows)
+            n_daily += batch.num_rows
         lab = pd.read_parquet(bundle / "dev_labels.parquet")
         lab["date"] = lab["date"].dt.date
         _bulk(conn, m.DevLabel.__table__, lab[["store_id", "sku_id", "date", "label_type", "episode_id"]])

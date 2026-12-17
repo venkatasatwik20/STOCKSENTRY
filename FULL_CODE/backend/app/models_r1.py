@@ -120,6 +120,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20))            # admin | area_manager | store_manager
     store_id: Mapped[str | None] = mapped_column(String(16), ForeignKey("stores.store_id"), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Tokens issued before this moment are refused (password change, role change, sign out everywhere).
+    tokens_valid_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

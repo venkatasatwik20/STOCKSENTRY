@@ -26,7 +26,7 @@ audit = logging.getLogger("stocksentry.audit")
 STORE = Path(pattern=r"^STR-[A-Z0-9]{2,8}$")
 SKU = Path(pattern=r"^SKU-[A-Z0-9]{2,8}$")
 REPORTS = {"dev-score": "metrics.json", "impact": "impact.json", "asof-audit": "asof_audit.json",
-           "feature-importance": "feature_importance.json"}
+           "feature-importance": "feature_importance.json", "ml-validation": "ml_validation.json"}
 
 
 def _row(obj, table) -> dict:
@@ -86,6 +86,8 @@ def chain_overview(day: date, user: m.User | None = Depends(reader), db: Session
     """One line per store for an area manager: flags, new today, rupees at risk."""
     if user is not None and user.role == "store_manager":
         raise HTTPException(status_code=403, detail="The chain view is for area managers.")
+    if not db.scalar(select(m.ShelfFlag.flag_id).where(m.ShelfFlag.date == day).limit(1)):
+        raise HTTPException(status_code=404, detail="There is no list for this day. Lists cover 2026-06-04 to 2026-09-30.")
     out = []
     for st in db.scalars(select(m.Store).order_by(m.Store.store_id)):
         lst = r1_lists.daily_list(db, st.store_id, day)
@@ -180,9 +182,10 @@ def list_entries(store_id: str | None = Query(None, pattern=r"^STR-[A-Z0-9]{2,8}
 
 # ------------------------------------------------------------------ reports
 @router.get("/reports/{name}")
-def report(name: str = Path(pattern="^(dev-score|impact|asof-audit|feature-importance)$"),
+def report(name: str = Path(pattern="^(dev-score|impact|asof-audit|feature-importance|ml-validation)$"),
            _: m.User | None = Depends(reader)):
-    """Evidence for the jury: official dev score, rupee impact (arithmetic shown), as-of audit, feature importance."""
+    """Evidence for the jury: official dev score, rupee impact (arithmetic shown), as-of audit, feature importance,
+    and the independent ML checks (time and store forward validation, type confusion)."""
     p = settings.r1_bundle / "reports" / REPORTS[name]
     if not p.exists():
         raise HTTPException(status_code=404, detail="This report has not been generated yet.")

@@ -31,6 +31,9 @@ MAX_JSON_BODY_BYTES = 64 * 1024
 async def lifespan(_app: FastAPI):
     log.info("Starting STOCKSENTRY in %s mode", settings.env)
     init_db()
+    if settings.is_production and settings.db_url.startswith("sqlite"):
+        log.warning("Running on SQLite in production: on hosts with a temporary disk (Render free), shelf checks, "
+                    "stock entries and accounts are lost at every restart. Set STOCKSENTRY_DB_URL to PostgreSQL.")
     if settings.load_r1:
         from app.services.r1_bundle import ensure_loaded
         ensure_loaded()

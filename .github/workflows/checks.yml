@@ -1,0 +1,132 @@
+# Backend and ML checks. Runs on every push and pull request.
+# The full rebuild (needs the organisers' data pack, about 15 MB) runs on demand:
+#   GitHub > Actions > "Backend and ML checks" > Run workflow.
+name: Backend and ML checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full_rebuild:
+        description: "Also download the R1 data pack and rebuild the submission from scratch"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-sqlite:
+    name: Backend tests (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: FULL_CODE/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: FULL_CODE/backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  backend-postgres:
+    name: Backend tests (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ss
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: sssuite
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ss" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      STOCKSENTRY_TEST_DB_URL: postgresql://ss:ci-only-password@localhost:5432/sssuite
+      STOCKSENTRY_TEST_MIGRATION_URL: postgresql+psycopg://ss:ci-only-password@localhost:5432/ssmig
+    defaults:
+      run:
+        working-directory: FULL_CODE/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: FULL_CODE/backend/requirements.txt
+      - run: PGPASSWORD=ci-only-password psql -h localhost -U ss -d sssuite -c "CREATE DATABASE ssmig"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  detector:
+    name: Detector tests and submission format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: FULL_CODE/detector/requirements.txt
+      - run: pip install -r FULL_CODE/detector/requirements.txt
+      - name: Tests that need no data (the rest run in the full rebuild)
+        run: python -m pytest -q FULL_CODE/detector/tests
+      - name: Official scorer accepts the submission file
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "FULL_CODE/detector/tools")
+          import evaluate
+          sub, warnings = evaluate.load_submission("submission/R1_predictions.csv")
+          assert len(sub) == 14000, len(sub)
+          print("format OK:", len(sub), "rows", warnings or "")
+          PY
+
+  full-rebuild:
+    name: Rebuild the submission from the data pack
+    if: github.event_name == 'workflow_dispatch' && inputs.full_rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PACK_URL: https://www.zenith2k26.tech/packs/R1_Phantom_StockOut_Detector.zip
+      # sha256 of the pack the team received; the job stops if the download differs
+      PACK_SHA256: f21920983018f2172c20595ebf82dc2e2e4a229e84843079bcf9e1515134b376
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: FULL_CODE/detector/requirements.txt
+      - run: pip install -r FULL_CODE/detector/requirements.txt
+      - name: Download and check the data pack
+        run: |
+          curl -fsSL "$PACK_URL" -o /tmp/pack.zip
+          echo "$PACK_SHA256  /tmp/pack.zip" | sha256sum -c -
+          mkdir -p FULL_CODE/data /tmp/pack
+          unzip -q /tmp/pack.zip -d /tmp/pack
+          cp /tmp/pack/*/data/* FULL_CODE/data/
+      - name: Rebuild and compare byte for byte
+        run: |
+          python FULL_CODE/detector/run_pipeline.py --out-dir /tmp/out --no-artifacts
+          cmp /tmp/out/R1_predictions.csv submission/R1_predictions.csv
+          cmp /tmp/out/R1_predictions_dev.csv submission/R1_predictions_dev.csv
+          echo "Rebuilt submission is identical to the committed one"
+      - name: All detector tests, with data
+        run: python -m pytest -q FULL_CODE/detector/tests
+      - name: Dev score with the official scorer
+        run: python FULL_CODE/detector/tools/evaluate.py --submission submission/R1_predictions_dev.csv --truth FULL_CODE/data/dev_truth.csv --out /tmp/score.json
+      - name: Independent ML checks (time and store forward validation)
+        run: python FULL_CODE/detector/tools/validate_ml.py

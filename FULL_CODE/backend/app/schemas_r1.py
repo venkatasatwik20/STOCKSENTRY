@@ -31,6 +31,20 @@ class UserIn(_Text):
     store_id: str | None = Field(default=None, pattern=ID)
 
 
+class UserPatch(_Text):
+    """Admin changes to an account. Leave a field out to keep it."""
+    full_name: str | None = Field(default=None, max_length=120)
+    role: Literal["admin", "area_manager", "store_manager"] | None = None
+    store_id: str | None = Field(default=None, pattern=ID)
+    is_active: bool | None = None
+    password: str | None = Field(default=None, min_length=12, max_length=256)
+
+
+class PasswordChangeIn(_Text):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
+
+
 class ShelfCheckIn(_Text):
     store_id: str = Field(pattern=ID)
     sku_id: str = Field(pattern=ID)

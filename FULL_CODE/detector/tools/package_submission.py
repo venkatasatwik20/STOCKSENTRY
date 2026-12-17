@@ -7,7 +7,7 @@ Checks before zipping:
   * the top level holds only README.md, submission/, FULL_CODE/, .gitignore (and LICENSE)
   * submission/R1_predictions.csv is committed and passes the official evaluate.py format checks
   * no data/, models/, .env, .venv/ or node_modules/ in the clone, and no file over 50 MB
-Only committed files are packed: commit first.
+Only committed files are packed: commit first. The CI folder .github/ is left out of the zip.
 """
 from __future__ import annotations
 
@@ -47,6 +47,10 @@ def main(argv=None):
         clone = Path(tmp) / f"{a.team}_R1"
         subprocess.run(["git", "clone", "-q", str(root), str(clone)], check=True)
         shutil.rmtree(clone / ".git")
+        # GitHub can only run CI from .github/ at the repository root; it is repository
+        # plumbing, not project code, so it stays out of the zip (whose top level the rules fix).
+        if (clone / ".github").exists():
+            shutil.rmtree(clone / ".github")
         top = {p.name for p in clone.iterdir()}
         if top - ALLOWED_TOP:
             fail(f"not allowed at the top level: {sorted(top - ALLOWED_TOP)}")
