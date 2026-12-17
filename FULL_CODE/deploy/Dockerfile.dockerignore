@@ -1,0 +1,12 @@
+**/__pycache__
+**/*.pyc
+**/*.db
+**/.env
+**/.venv
+**/node_modules
+FULL_CODE/data
+FULL_CODE/frontend
+FULL_CODE/detector
+FULL_CODE/docs
+submission
+.git

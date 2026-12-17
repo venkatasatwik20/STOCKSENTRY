@@ -1,0 +1,8 @@
+# Detector: exact versions used to produce submission/R1_predictions.csv.
+# Same versions => byte-identical lists (checked on Python 3.12 and 3.13).
+numpy==2.5.3
+pandas==3.0.5
+pyarrow==26.0.1
+lightgbm==4.7.0
+matplotlib==3.11.2
+pytest==9.1.1

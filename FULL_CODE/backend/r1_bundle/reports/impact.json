@@ -1,0 +1,40 @@
+{
+ "window": "2026-06-04 .. 2026-09-02 (91 days), 13 labelled stores",
+ "annualisation_factor": 7.7134,
+ "annualisation_arithmetic": "365 / 91 days x 25 / 13 stores = 7.713",
+ "leak": {
+  "positive_shelf_days": 23156,
+  "positive_episodes": 2868,
+  "lost_revenue_in_window_inr": 4321076,
+  "lost_margin_in_window_inr": 668370,
+  "lost_revenue_per_year_chain_inr": 33330366,
+  "lost_margin_per_year_chain_inr": 5155434
+ },
+ "stocksentry": {
+  "episodes_caught": 897,
+  "shelf_days_saved": 11766,
+  "units_saved": 23483,
+  "revenue_saved_inr": 2546638,
+  "margin_saved_inr": 384284,
+  "revenue_saved_per_year_chain_inr": 19643338,
+  "margin_saved_per_year_chain_inr": 2964154,
+  "share_of_leak_recovered": 0.5894
+ },
+ "arithmetic": "Recovered margin per year = margin saved in window Rs 384,284 x 7.713 = Rs 2,964,154 (revenue: Rs 2,546,638 x 7.713 = Rs 19,643,338)",
+ "baseline": {
+  "episodes_caught": 571,
+  "shelf_days_saved": 9106,
+  "units_saved": 18263,
+  "revenue_saved_inr": 2002756,
+  "margin_saved_inr": 298855,
+  "margin_saved_per_year_chain_inr": 2305198
+ },
+ "gain_vs_baseline_margin_per_year_inr": 658956,
+ "assumptions": [
+  "Lost sales per day on a wrong shelf = the item's average daily sales in the 28 days before the episode began.",
+  "A flagged shelf is checked that morning and fixed from the next day; the flag day itself is not counted.",
+  "Only the 800 tracked packaged SKUs are covered, so whole-store losses are larger.",
+  "Margin is the pack's unit_margin_inr; no extra benefit is claimed for basket effects or customer loyalty.",
+  "The dev window (Jun-Sep) is assumed representative of the year; festive months may be higher."
+ ]
+}
