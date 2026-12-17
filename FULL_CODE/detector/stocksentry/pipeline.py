@@ -59,6 +59,21 @@ def _to_submission(lists: pd.DataFrame) -> pd.DataFrame:
     return sub[OUT_COLS]
 
 
+def dev_frames(p, fe: FeatureEngine, Y: np.ndarray, days: pd.DatetimeIndex):
+    """Candidate rows for the dev window with labels attached.
+
+    Returns (dev, lab, dev_stores): every candidate row, the labelled rows of the 13 dev
+    stores (the only rows a model is ever trained on), and the set of dev stores."""
+    dev = fe.frame(days)
+    dev["store"] = p.store[dev["col"].to_numpy()]
+    in_data = dev["t"].to_numpy() < p.T
+    dev["y"] = 0
+    dev.loc[in_data, "y"] = Y[dev["t"].to_numpy()[in_data], dev["col"].to_numpy()[in_data]]
+    dev_stores = set(p.stores.index[p.stores["label_split"] == "dev_labelled"])
+    lab = dev[dev["store"].isin(dev_stores) & in_data].reset_index(drop=True)
+    return dev, lab, dev_stores
+
+
 def run(data_dir=None, asof=None, out_dir=None, artifacts=True, dev_check=True, verbose=True) -> dict:
     t0 = time.time()
     log = (lambda *a: print(f"[{time.time() - t0:6.1f}s]", *a, flush=True)) if verbose else (lambda *a: None)
@@ -72,13 +87,7 @@ def run(data_dir=None, asof=None, out_dir=None, artifacts=True, dev_check=True, 
     dev_days = pd.date_range(*config.DEV_WINDOW)
     test_days = pd.date_range(*config.TEST_WINDOW)
 
-    dev = fe.frame(dev_days)
-    dev["store"] = p.store[dev["col"].to_numpy()]
-    in_data = dev["t"].to_numpy() < p.T
-    dev["y"] = 0
-    dev.loc[in_data, "y"] = Y[dev["t"].to_numpy()[in_data], dev["col"].to_numpy()[in_data]]
-    dev_stores = set(p.stores.index[p.stores["label_split"] == "dev_labelled"])
-    lab = dev[dev["store"].isin(dev_stores) & in_data].reset_index(drop=True)
+    dev, lab, dev_stores = dev_frames(p, fe, Y, dev_days)
     feats = model.feature_columns(lab)
     log(f"training rows: {len(lab):,} ({int(np.isin(lab['y'], [1, 2]).sum()):,} positive) with {len(feats)} features")
 

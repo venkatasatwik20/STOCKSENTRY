@@ -57,7 +57,7 @@ def main():
                                        * sku["unit_margin_inr"].reindex(f["sku_id"]).to_numpy()).round(2)
     f.to_parquet(OUT / "flags.parquet", index=False, compression="zstd")
 
-    for name in ("metrics.json", "impact.json", "asof_audit.json", "feature_importance.json"):
+    for name in ("metrics.json", "impact.json", "asof_audit.json", "feature_importance.json", "ml_validation.json"):
         if (art / name).exists():
             shutil.copy(art / name, OUT / "reports" / name)
     manifest = {"model_version": f"stocksentry-{__version__}", "history_start": HISTORY_START,

@@ -421,6 +421,7 @@ def test_blocked_static_patterns():
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permissions only")
+@pytest.mark.skipif(not DATABASE_URL.startswith("sqlite"), reason="a file permission check (SQLite only)")
 def test_database_file_is_private_to_the_server_user():
     init_db()
     path = Path(DATABASE_URL.removeprefix("sqlite:///"))

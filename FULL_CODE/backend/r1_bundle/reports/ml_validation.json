@@ -1,0 +1,75 @@
+{
+ "n_features": 74,
+ "n_training_rows": 667940,
+ "n_dev_stores": 13,
+ "folds": {
+  "sizes": [
+   3,
+   3,
+   3,
+   2,
+   2
+  ],
+  "disjoint": true,
+  "cover_all_dev_stores": true
+ },
+ "leave_stores_out": {
+  "primary_score": 0.520203,
+  "ceiling_precision_at_20": 0.865596,
+  "row_recall": 0.531525,
+  "episode_recall": 0.312762,
+  "share_of_flags_on_delisted_decoys": 0.002367,
+  "type_accuracy": 0.808234,
+  "n_store_days_scored": 1183
+ },
+ "baseline": {
+  "primary_score": 0.396492,
+  "row_recall": 0.405122,
+  "share_of_flags_on_delisted_decoys": 0.052029
+ },
+ "lift_vs_baseline": 0.312,
+ "time_and_store_forward": {
+  "train_list_days": "2026-06-04 .. 2026-08-03 (other stores only)",
+  "score_list_days": "2026-08-04 .. 2026-09-02 (held-out stores)",
+  "forward": {
+   "primary_score": 0.501667,
+   "ceiling_precision_at_20": 0.860128,
+   "row_recall": 0.511771,
+   "episode_recall": 0.319767,
+   "share_of_flags_on_delisted_decoys": 0.0,
+   "type_accuracy": 0.828265,
+   "n_store_days_scored": 390
+  },
+  "leave_stores_out_same_days": {
+   "primary_score": 0.510769,
+   "ceiling_precision_at_20": 0.860128,
+   "row_recall": 0.521057,
+   "episode_recall": 0.319767,
+   "share_of_flags_on_delisted_decoys": 0.0,
+   "type_accuracy": 0.817269,
+   "n_store_days_scored": 390
+  }
+ },
+ "type_confusion_on_flagged_rows": {
+  "rows_true_cols_predicted": {
+   "delisted": {
+    "delisted": 55,
+    "misplaced": 1,
+    "phantom": 0
+   },
+   "misplaced": {
+    "delisted": 0,
+    "misplaced": 944,
+    "phantom": 1330
+   },
+   "phantom": {
+    "delisted": 1,
+    "misplaced": 1039,
+    "phantom": 8994
+   }
+  },
+  "accuracy": 0.8082,
+  "n": 12364
+ },
+ "feature_names_mentioning_labels": []
+}

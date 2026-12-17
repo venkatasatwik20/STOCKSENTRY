@@ -7,10 +7,14 @@ from pathlib import Path
 
 import pytest
 
-# Point the app at a throwaway database BEFORE it is imported.
-_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-_tmp.close()
-os.environ["STOCKSENTRY_DB_URL"] = f"sqlite:///{_tmp.name}"
+# Point the app at a throwaway database BEFORE it is imported. Set STOCKSENTRY_TEST_DB_URL to an
+# empty PostgreSQL database to run the whole suite on PostgreSQL (CI does both).
+if os.environ.get("STOCKSENTRY_TEST_DB_URL"):
+    os.environ["STOCKSENTRY_DB_URL"] = os.environ["STOCKSENTRY_TEST_DB_URL"]
+else:
+    _tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    _tmp.close()
+    os.environ["STOCKSENTRY_DB_URL"] = f"sqlite:///{_tmp.name}"
 os.environ["STOCKSENTRY_SEED_DEMO"] = "false"
 os.environ["STOCKSENTRY_ENV"] = "test"
 os.environ["STOCKSENTRY_LOAD_R1"] = "false"  # the R1 tests load the bundle themselves

@@ -38,16 +38,17 @@ python FULL_CODE/detector/tools/dev_report.py                       # metrics.js
 python FULL_CODE/detector/tools/plot_shelf.py --store STR-0XRP --date 2026-09-10 --rank 3   # sales-vs-stock chart
 python FULL_CODE/detector/tools/build_bundle.py                     # refresh the web app's data bundle after a new run
 python FULL_CODE/detector/tools/package_submission.py               # builds Ze2k26040_R1.zip from a fresh clone, with checks
-python -m pytest FULL_CODE/detector/tests -q                        # no-look-ahead and format tests
+python FULL_CODE/detector/tools/validate_ml.py                     # independent ML checks (about 6 minutes)
+python -m pytest FULL_CODE/detector/tests -q                        # no-look-ahead, label isolation and format tests
 
 # web app: API
 cd FULL_CODE/backend && pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000   # docs at /docs
-python -m pytest -q                                                 # 165 backend tests
+python -m pytest -q                                                 # backend tests (STOCKSENTRY_TEST_DB_URL=postgresql://... runs them on PostgreSQL)
 # web app: frontend (in another terminal)
 cd FULL_CODE/frontend && npm ci && npm run dev                      # http://localhost:5173
 ```
 
-On first start the API loads the R1 bundle (`FULL_CODE/backend/r1_bundle`, 10 MB, built from the pack) into SQLite in about 30 seconds. Deployment (API on Render, frontend on Vercel) is in [`FULL_CODE/docs/DEPLOY.md`](FULL_CODE/docs/DEPLOY.md).
+On first start the API creates its tables (Alembic migrations in `FULL_CODE/backend/migrations/`) and loads the R1 bundle (`FULL_CODE/backend/r1_bundle`, 10 MB, built from the pack) in about a minute. GitHub Actions (`.github/workflows/checks.yml`) runs the backend tests on SQLite and PostgreSQL and the detector tests on every push; a manual run also downloads the pack and rebuilds the submission byte for byte. `.github/` is left out of the zip by `package_submission.py`, because the rules fix the zip's top level. Deployment (API on Render, frontend on Vercel) is in [`FULL_CODE/docs/DEPLOY.md`](FULL_CODE/docs/DEPLOY.md).
 
 ## 2. The problem in plain words
 
@@ -107,12 +108,15 @@ For the list of day *d*, every feature is computed from rows up to and including
 
 The leaderboard scores **different stores** from the ones with labels. So we validate the same way: the 13 dev stores are split into 5 groups, and each group is scored by a model trained on the other groups only. `submission/R1_predictions_dev.csv` holds exactly these out-of-store lists. Results by format: Hyper 0.542, Market 0.527, Express 0.486. Express stores are hardest because they have fewer and slower lines. The final test model is trained on all 13 stores.
 
+A stricter check (`FULL_CODE/detector/tools/validate_ml.py`, results in `artifacts/ml_validation.json`) also cuts time: models trained only on the other stores' labels up to 2026-08-03 score the held-out stores on the 30 days after. That gives 0.502, against 0.511 for the normal leave-stores-out models on the same days, so the dev score is not inflated by information from later dates. The same script checks that the folds never share a store and prints the type confusion matrix: misplaced is the hard class (944 of 2,274 flagged misplaced shelves typed correctly, most of the rest called phantom), which matters little in the store because both mean "go and look".
+
 ### 4.4 No look-ahead (rules 6 to 8)
 
 * Features for day *d* use rows up to *d-1* only. `FULL_CODE/detector/tests/test_no_lookahead.py` recomputes every feature on copies of the table cut at three dates and requires **bit-identical** values.
 * `FULL_CODE/detector/tools/asof_check.py` does what the jury does. It cuts the main table, reruns the whole pipeline, and compares the lists. Cuts at 2026-09-02 and 2026-09-15 reproduce the submitted rows exactly: same SKUs, ranks, confidences, reasons and types (`FULL_CODE/detector/artifacts/asof_audit.json`).
 * On a copy that ends earlier, the pipeline writes lists for every window day whose *d-1* is in the data, and an empty file with a header if there are none.
 * Training is deterministic (fixed seed, `deterministic=True`, fixed thread count).
+* Labels reach the models only through `load_labels()`. A test recomputes every feature with `dev_truth.csv` and `dev_labels.csv` removed from the data folder and requires identical values, and another checks that the 12 test stores have no labels at all.
 * Holidays are a published calendar and the date is known in advance. Promotion flags are used up to *d-1* only.
 
 ## 5. How the list behaves from day to day
@@ -140,18 +144,19 @@ Accuracy: phantom 0.90, delisted 0.98, misplaced 0.42 (misplaced is often confus
 
 ## 8. Web app and API
 
-**Database tables** (`backend/app/models_r1.py`, plus the original `models.py`): `stores`, `skus`, `daily_inventory` (keyed by store, SKU and date, so a shelf's history is one range read), `dev_labels` (public dev labels, shown on dev-store charts only), `model_runs`, `shelf_flags` (ranks 1-20 plus 20 reserve candidates), `stock_entries` (the on-hand ledger), `shelf_checks` (each verdict, with the rule engine's finding), `users`.
+**Database tables** (`backend/app/models_r1.py`, plus the original `models.py`): `stores`, `skus`, `daily_inventory` (keyed by store, SKU and date, so a shelf's history is one range read), `dev_labels` (public dev labels, shown on dev-store charts only), `model_runs`, `shelf_flags` (ranks 1-20 plus 20 reserve candidates), `stock_entries` (the on-hand ledger), `shelf_checks` (each verdict, with the rule engine's finding), `users`. The schema is created and changed by Alembic migrations (`backend/migrations/`), run at start-up; a database made before migrations existed is adopted in place without losing rows.
 
 | Endpoint | Who | Purpose |
 |---|---|---|
 | `POST /api/auth/login`, `GET /api/auth/me` | anyone / signed in | sign in (JWT bearer token) |
-| `GET/POST /api/auth/users` | admin | manage accounts and roles |
+| `GET/POST /api/auth/users`, `PATCH /api/auth/users/{id}` | admin | create accounts; change role or store, reset a password, switch an account off |
+| `POST /api/auth/password`, `POST /api/auth/logout-all` | signed in | change your own password; sign out on every device |
 | `GET /api/r1/stores/{id}/lists/{date}?mode=official\|fresh` | reader* | the morning list |
 | `GET /api/r1/chain/{date}` | reader*, not store managers | one line per store |
 | `GET /api/r1/stores/{id}/skus/{sku}/series?end=&days=` | reader* | sales-vs-stock chart data with deliveries, count corrections, flags, checks |
 | `POST /api/r1/shelf-checks` | signed in | record counts or an outcome; corrects the record |
 | `POST/GET /api/r1/stock-entries` | signed in | the stock-entry ledger |
-| `GET /api/r1/reports/{dev-score\|impact\|asof-audit\|feature-importance}` | reader* | evidence for the jury |
+| `GET /api/r1/reports/{dev-score\|impact\|asof-audit\|feature-importance\|ml-validation}` | reader* | evidence for the jury |
 | `/api/summary`, `/api/items`, `/api/upload`, `/api/alerts/...`, `/api/reports/...` | reader* / signed in for writes | the original snapshot reconciliation |
 
 *reader: signed-in users, or anyone when `STOCKSENTRY_PUBLIC_READ=true` (on for the judge demo, off by default in production). Store managers only see and change their own store.
@@ -159,7 +164,10 @@ Accuracy: phantom 0.90, delisted 0.98, misplaced 0.42 (misplaced is often confus
 ## 9. Security
 
 * **Sign-in:** passwords hashed with scrypt and a per-user salt. Short-lived JWT bearer tokens (8 hours by default); a header rather than a cookie, because the frontend and the API are on different sites. A wrong email and a wrong password get the same answer in the same time.
-* **Roles:** admin, area manager, store manager (one store only). Every write needs a signed-in user. Clearing data and changing settings need an admin.
+* **Tokens end when they should:** changing a password, role, store or active state, or "sign out everywhere", ends every older token of that account. Tokens carry an issuer and audience, and the server refuses expired, unsigned (`alg: none`) or foreign tokens. Password changes share the sign-in rate limit.
+* **Roles:** admin, area manager, store manager (one store only). Every write needs a signed-in user. Clearing data and changing settings need an admin. An admin cannot remove their own admin access.
+* **Stock ledger:** entries are added in date order and never dated in the future, so each entry's "before" figure stays true. Saves on the same shelf take turns (a PostgreSQL advisory lock, or a lock in the process on SQLite), so two people saving at once cannot lose an update.
+* **Dependencies:** checked with pip-audit (no known vulnerabilities in either requirements file on 2026-12-17).
 * **Production start-up refuses unsafe settings:** a missing or short `STOCKSENTRY_JWT_SECRET`, a CORS origin of `*` or plain http, or a short admin password.
 * **Kept from the original app:** security headers (CSP, HSTS, nosniff, frame-ancestors none), per-visitor rate limits (sign-in: 10 tries per 5 minutes), body size limits, strict input validation (ids are pattern-checked before any query), formula-safe CSV exports, no stack traces, a non-root container.
 * **Data:** all data is synthetic. Hidden test labels are never used, and the API never serves labels for test stores. Reasons describe stock, never people: "units missing" is never phrased as theft.
@@ -179,7 +187,7 @@ submission/R1_predictions.csv          test lists (the scored file)
 submission/R1_predictions_dev.csv      honest dev lists (leave-stores-out)
 FULL_CODE/
   detector/     stocksentry package, run_pipeline.py, tools/ (official evaluate.py and baseline.py unchanged), tests/, artifacts/
-  backend/      FastAPI app (app/), r1_bundle/ (data for the web app), tests/
+  backend/      FastAPI app (app/), migrations/ (Alembic), r1_bundle/ (data for the web app), tests/
   frontend/     React app, vercel.json
   deploy/       Dockerfile for Render, render.yaml
   docs/         DEPLOY.md, earlier design docs (APP_README_v1.md describes the first, snapshot-only version)

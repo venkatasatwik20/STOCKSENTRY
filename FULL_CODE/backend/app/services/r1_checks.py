@@ -17,12 +17,16 @@ healthy / low_shelf   on_shelf     nothing posted, the shelf cools down in the '
 from __future__ import annotations
 
 import math
-from datetime import date
+import threading
+from collections import defaultdict
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app import models_r1 as m
+from app.database import IS_SQLITE
 from app.detection import FINDING_LABELS, analyse
 from app.reconciliation import InventoryInput
 
@@ -32,6 +36,40 @@ COVER_DAYS = 14   # reorder target: two weeks of usual sales
 
 class CheckError(ValueError):
     pass
+
+
+_local_locks: defaultdict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)
+_local_guard = threading.Lock()
+
+
+@contextmanager
+def shelf_lock(s: Session, store_id: str, sku_id: str):
+    """One writer per shelf at a time, so two people saving at once cannot both read the
+    same on-hand and write conflicting 'after' figures.
+
+    PostgreSQL: a transaction-level advisory lock (released at commit or rollback, works
+    across server processes). SQLite: a lock inside this process (the app runs one process
+    on SQLite, and SQLite itself allows one writer)."""
+    if IS_SQLITE:
+        with _local_guard:
+            lock = _local_locks[(store_id, sku_id)]
+        with lock:
+            yield
+    else:
+        s.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"shelf:{store_id}:{sku_id}"})
+        yield
+
+
+def _check_date(s: Session, store_id: str, sku_id: str, d: date) -> None:
+    """Entries go on the ledger in date order and never in the future, so every entry's
+    'before' figure is still true after later entries are added."""
+    if d > datetime.now(timezone.utc).date() + timedelta(days=1):
+        raise CheckError("The business date is in the future.")
+    last = s.scalar(select(func.max(m.StockEntry.business_date))
+                    .where(m.StockEntry.store_id == store_id, m.StockEntry.sku_id == sku_id))
+    if last is not None and d < last:
+        raise CheckError(f"This shelf already has an entry on {last.isoformat()}. "
+                         "Entries must be added in date order; use that date or a later one.")
 
 
 def current_on_hand(s: Session, store_id: str, sku_id: str, d: date) -> int | None:
@@ -85,7 +123,18 @@ def record_check(s: Session, *, store_id: str, sku_id: str, business_date: date,
         raise CheckError("Enter both the shelf count and the backroom count, or neither.")
     if outcome is None and shelf_count is None:
         raise CheckError("Enter the counts or choose what you found.")
+    if flag is not None and business_date < flag.date:
+        raise CheckError(f"This shelf was flagged on {flag.date.isoformat()}; a check cannot be dated before it.")
+    with shelf_lock(s, store_id, sku_id):
+        return _record_check(s, sku, flag, store_id=store_id, sku_id=sku_id, business_date=business_date,
+                             outcome=outcome, shelf_count=shelf_count, backroom_count=backroom_count,
+                             user_id=user_id, note=note)
 
+
+def _record_check(s: Session, sku: m.Sku, flag: m.ShelfFlag | None, *, store_id: str, sku_id: str,
+                  business_date: date, outcome: str | None, shelf_count: int | None, backroom_count: int | None,
+                  user_id: int | None, note: str | None) -> dict:
+    _check_date(s, store_id, sku_id, business_date)
     before = current_on_hand(s, store_id, sku_id, business_date)
     engine = None
     if shelf_count is not None:
@@ -141,6 +190,14 @@ def post_entry(s: Session, *, store_id: str, sku_id: str, business_date: date, e
                reason_code: str | None, note: str | None, user_id: int | None) -> m.StockEntry:
     if s.get(m.Store, store_id) is None or s.get(m.Sku, sku_id) is None:
         raise LookupError("Unknown store or SKU.")
+    with shelf_lock(s, store_id, sku_id):
+        _check_date(s, store_id, sku_id, business_date)
+        return _post_entry(s, store_id=store_id, sku_id=sku_id, business_date=business_date, entry_type=entry_type,
+                           quantity=quantity, reason_code=reason_code, note=note, user_id=user_id)
+
+
+def _post_entry(s: Session, *, store_id: str, sku_id: str, business_date: date, entry_type: str, quantity: int,
+                reason_code: str | None, note: str | None, user_id: int | None) -> m.StockEntry:
     before = current_on_hand(s, store_id, sku_id, business_date)
     if entry_type == "count":
         if quantity < 0:

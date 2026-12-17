@@ -82,7 +82,7 @@ LIMITS = {
     "export": Limit("export", 30, 60),
     "write": Limit("write", 20, 60),  # settings, re-run, demo reset/clear
     "alert": Limit("alert", 120, 60),
-    "login": Limit("login", 10, 300),  # 10 sign-in attempts per 5 minutes per client
+    "login": Limit("login", 10, 300),  # 10 password attempts (sign-in or change) per 5 minutes per client
     "api": Limit("api", 600, 60),  # everything else under /api
 }
 
@@ -90,7 +90,7 @@ LIMITS = {
 def limit_for(method: str, path: str) -> Limit | None:
     if not path.startswith("/api/") or path == "/api/health":
         return None
-    if path == "/api/auth/login" and method == "POST":
+    if path in ("/api/auth/login", "/api/auth/password") and method == "POST":
         return LIMITS["login"]
     if path == "/api/upload" and method == "POST":
         return LIMITS["upload"]

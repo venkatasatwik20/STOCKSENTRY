@@ -9,6 +9,8 @@ python-multipart==0.0.34
 pytest==9.2.0
 httpx==0.28.1
 # R1 merge: sign-in tokens, the R1 serving bundle, optional PostgreSQL
-PyJWT==2.10.1
-pyarrow==21.0.0
+PyJWT==2.15.1
+pyarrow==26.0.1
 psycopg[binary]==3.2.10
+# database migrations (schema changes without losing data)
+alembic==1.20.1
